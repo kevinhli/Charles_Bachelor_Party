@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#ffedc7">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Charles Blyth’s Bachelor Party · Summer 2027</title>
+  <meta name="description" content="A summer trip for Charlie. Pick five days, compare six mountain homes, and plan the trip together.">
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="preload" as="image" href="assets/range.webp">
+  <link rel="preload" as="font" href="assets/fonts/fraunces.woff2" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+  <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7.5 3v4m9-4v4M3 10h18m-13 5 3 3 5-5"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+  <symbol id="car" viewBox="0 0 48 26"><path d="m3 20 1-13h24l7 7 9 1 1 5h-5M6 20H3m12 0h16M9 4h17M8 10v4h20l-4-4Zm10 0v4M1 12v5"/><circle cx="10.5" cy="20" r="4"/><circle cx="35.5" cy="20" r="4"/></symbol>
+</svg>
+<header>
+  <a class="brand" href="#home"><img src="assets/mark.svg" width="57" height="32" alt="">Blyth ’27</a>
+  <nav aria-label="Trip planner">
+    <a href="#dates">Dates</a><a href="#stays">Destinations</a><a href="#budget">Budget</a><a href="#crew">The crew</a><a href="#messages">Messages</a>
+  </nav>
+  <button class="rsvp" data-review><svg><use href="#person"/></svg><span>My RSVP</span></button>
+</header>
+<main>
+  <section id="home" aria-labelledby="title">
+    <div class="landscape">
+      <img class="art" fetchpriority="high" src="assets/range.webp" alt="An orange 4×4 above an alpine lake at sunset">
+      <div class="titleblock">
+        <h1 id="title"><span>Charles Blyth’s</span> Bachelor Party</h1>
+        <p>Summer 2027 <i>✦</i> 5 days <i>✦</i> 4 nights</p>
+        <a class="button" href="#dates"><svg><use href="#calendar"/></svg>Pick your dates<svg><use href="#arrow"/></svg></a>
+      </div>
+      <button data-photo="0" class="snapshot" aria-label="Open Charlie’s photos">
+        <img src="assets/photos/canyon.webp" alt="Charlie at the Grand Canyon">
+        <span>The groom!</span>
+      </button>
+    </div>
+    <div class="countdown">
+      <div class="departure">
+        <svg><use href="#car"/></svg>
+        <div><strong id="clock-label">Countdown to the trip</strong><span id="trip-date"></span></div>
+      </div>
+      <div id="clock" role="timer" aria-labelledby="clock-label"></div>
+    </div>
+  </section>
+  <noscript>This planner needs JavaScript to show the dates and share responses.</noscript>
+  <div class="stage">
+    <div class="group-bar" hidden>
+      <span id="summary"></span><button class="text" id="refresh">Refresh</button>
+      <span id="sync-state" role="status"></span>
+    </div>
+    <section id="dates" class="panel" aria-labelledby="date-heading">
+      <h2 id="date-heading">When can you make it?</h2>
+      <p>Charlie’s hoping for late July. Mark every day you can be away, including travel days.</p>
+      <div class="date-tools">
+        <div><button class="line" id="all">All dates</button><button class="line" id="clear">Clear</button></div>
+        <div class="key"><span>Available</span><span>July 4 weekend</span></div>
+      </div>
+      <div class="calendars"></div>
+      <div class="actions">
+        <strong id="selection" aria-live="polite"></strong>
+        <a class="button" href="#stays">Choose a destination <svg><use href="#arrow"/></svg></a>
+        <button class="text" data-review>Review RSVP</button>
+      </div>
+      <div class="split">
+        <div>
+          <h3>Five days together</h3>
+          <p id="rank-info"></p>
+          <div id="rank"></div>
+          <button id="more" class="text"></button>
+        </div>
+        <aside><button data-photo="1"><img src="assets/photos/sail.webp" loading="lazy" alt="Charlie on the water"></button>
+        <h3>The plan</h3>
+        <p>Get 8–10 of us under one roof near the mountains. Spend the mornings on trails or the river, then head back for dinner, games and a soak in the hot tub.</p>
+        <p>We’re looking for a Wednesday, Thursday or Friday start, with most day trips within a 30–90 minute drive. Let’s steer clear of holiday weekends if we can.</p></aside>
+      </div>
+    </section>
+    <section id="stays" class="panel" hidden aria-labelledby="stay-heading">
+      <h2 id="stay-heading">Where should we stay?</h2>
+      <p>Pick one favorite. Open each activity list to plan a day out. <a href="https://www.airbnb.com/wishlists/2186155294" target="_blank" rel="noreferrer">Airbnb wishlist ↗</a></p>
+      <p class="notice">These are possible stays for registered guests. Some hosts prohibit parties or events. Confirm the group, sleeping arrangements, dates and total with the host before booking.</p>
+      <div class="stays"></div>
+      <div class="actions"><strong id="vote" aria-live="polite"></strong><a class="button" href="#budget">Check the budget <svg><use href="#arrow"/></svg></a><button data-review class="text">Review RSVP</button></div>
+    </section>
+    <section id="budget" class="panel" hidden aria-labelledby="budget-heading">
+      <h2 id="budget-heading">What will it cost?</h2>
+      <p>Charlie’s high estimate is $7,500 shared. That’s $937.50 each with eight people or $750 with ten, plus flights.</p>
+      <div class="split math">
+        <div>
+          <div id="calculator"></div>
+          <p>We’re allowing $1,000 for groceries and drinks at the house. Add your own activities, meals out, gas and any fees beyond these estimates. All amounts in USD.</p>
+        </div>
+        <div>
+          <div class="estimate">
+            <h3>Your estimate</h3><dl id="bill" aria-live="polite"></dl>
+          </div>
+          <p>Only your feedback goes to the group. The calculator settings stay on this device.</p>
+        </div>
+      </div>
+      <fieldset><legend>How does Charlie’s estimate sound?</legend><div id="feedback"></div></fieldset>
+      <p>For anything personal, message Charlie or Kevin directly. Charlie offered to help with costs so everyone has a chance to come.</p>
+      <div class="actions"><button class="button" data-review>Review my RSVP <svg><use href="#arrow"/></svg></button><button class="text" data-section="messages">Leave a message</button></div>
+      <div id="feedback-count"></div>
+    </section>
+    <section id="crew" class="panel" hidden aria-labelledby="crew-heading">
+      <h2 id="crew-heading">The crew</h2>
+      <p>Charlie and his seven groomsmen are picking the plan. Ten more friends are on the list for once the details are set.</p>
+      <div id="roster"></div>
+      <h3>Charlie on the road</h3><div class="gallery"></div>
+    </section>
+    <section id="messages" class="panel" hidden aria-labelledby="message-heading">
+      <h2 id="message-heading">Messages</h2>
+      <p>Suggest another house, plan an outing or weigh in on cost. Everyone with the invite can read these.</p>
+      <div class="split">
+        <div>
+          <form id="message-form">
+            <label>Your name<select class="names" required></select></label>
+            <label>Message<textarea required rows="4" maxlength="400" placeholder="What should we do together?"></textarea></label>
+            <button class="button">Share message <svg><use href="#arrow"/></svg></button>
+          </form>
+          <div id="thread" aria-live="polite"></div>
+        </div>
+        <aside><button data-photo="2"><img src="assets/photos/engaged.webp" loading="lazy" alt="Charlie and Rachel on their engagement hike"></button><h3>To Charlie &amp; Rachel!</h3></aside>
+      </div>
+    </section>
+    <footer>
+      <a class="brand" href="#home"><img src="assets/mark.svg" width="46" height="26" alt="">Blyth ’27</a>
+      <button class="text" id="invite">Open invite</button>
+      <a href="#home">Back to top ↑</a>
+    </footer>
+  </div>
+</main>
+<dialog id="review">
+  <button class="dismiss" aria-label="Close"><svg><use href="#close"/></svg></button>
+  <h2>My RSVP</h2>
+  <form id="rsvp-form">
+    <label>Your name<select class="names" required></select></label>
+    <label>Will you join us?<select id="attendance"></select></label>
+    <div class="review-lines"></div>
+    <label>Message to the group (optional)<textarea rows="2" maxlength="400" placeholder="Anything else we should know?"></textarea></label>
+    <p id="draft-info" role="status"></p>
+    <button class="button" id="submit-rsvp">Share my RSVP <svg><use href="#arrow"/></svg></button>
+  </form>
+</dialog>
+<dialog id="send">
+  <button class="dismiss" aria-label="Close"><svg><use href="#close"/></svg></button>
+  <h2></h2><div id="preview"></div>
+  <div id="publish">
+    <p>Open GitHub and press <b>Create</b> on the prefilled issue. Leave the encrypted text as it is. Your GitHub username will be public. Your answers are for the group.</p>
+    <a class="button" id="github" target="_blank" rel="noreferrer">Continue to GitHub ↗</a>
+    <div id="proxy">
+      <h3>No GitHub account?</h3>
+      <p>Send this private response link to Kevin. He can post it for you. It includes access to the group.</p>
+      <button class="line" id="copy-reply">Copy response link</button>
+      <button class="line" id="native" hidden>Share link</button>
+    </div>
+    <button class="text" id="verify">Check for my response</button>
+  </div>
+  <p id="confirmation" role="status"></p>
+</dialog>
+<dialog id="access">
+  <button class="dismiss" aria-label="Close"><svg><use href="#close"/></svg></button>
+  <h2>Group invite</h2><p id="access-description"></p>
+  <form id="access-form">
+    <label>Private invite link<input required type="text" autocomplete="off" placeholder="Paste the full link from Kevin"></label>
+    <button class="button">Open invite</button>
+  </form>
+  <p id="access-status" role="status"></p>
+</dialog>
+<dialog id="viewer">
+  <button class="dismiss" aria-label="Close"><svg><use href="#close"/></svg></button>
+  <img alt=""><div><button aria-label="Previous photo">←</button><span></span><button aria-label="Next photo">→</button></div>
+</dialog>
+</body></html>

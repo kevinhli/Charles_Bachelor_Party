@@ -1,0 +1,9 @@
+node_modules/
+*.heic
+*.HEIC
+*.env*
+*.log
+Private*
+*.key
+.DS_Store
+Thumbs.db

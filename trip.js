@@ -1,0 +1,112 @@
+// Calendar days use UTC everywhere so a guest's time zone never changes a trip window.
+export const config = {
+  repo: 'kevinhli/Charles_Bachelor_Party',
+  start: '2027-07-28T16:00:00-06:00',
+  confirmed: false,
+}
+export const places = [
+  {
+    id:'gallatin', town:'Gallatin Gateway', state:'Montana', house:'Montana Escape', sleeps:12, beds:7, rooms:5,
+    url:'https://www.vrbo.com/2949101',
+    description:'A hot tub, firepit and plenty of space between Bozeman and Big Sky. Charlie found a late July opening. We need to recheck dates and price.',
+    caution:'The title says 14, but the details list 12 guests. No events. Check with the host before booking.',
+    activities:[
+      ['Raft the Gallatin River','https://montanawhitewater.com/locations/gallatin-office-big-sky-mt/'],
+      ['Hike to Ousel Falls','https://www.visitbigsky.com/articles/post/for-the-love-of-ousel-falls/'],
+      ['Play 18 at Big Sky','https://www.bigskyresort.com/summer-activities/golf'],
+    ], evening:'Make burgers on the grill and catch the sunset from the hot tub.',
+  },{
+    id:'port', town:'Port Angeles', state:'Washington', house:'Mountain Estate', sleeps:12, beds:9, rooms:5,
+    url:'https://www.airbnb.com/rooms/1556961989386699785',
+    description:'A private pickleball court, hot tub and game room near Olympic National Park. We could spend a whole day at the house.',
+    caution:'No parties or events. Check that a quiet stay with our group is allowed.',
+    activities:[
+      ['Hike to Marymere Falls','https://www.nps.gov/olym/planyourvisit/visiting-lake-crescent.htm'],
+      ['Paddle Lake Crescent','https://www.nps.gov/olym/planyourvisit/boating.htm']
+    ], evening:'Run a doubles pickleball bracket, then pick a movie for the home theater.',
+  },{
+    id:'summerland', town:'Summerland', state:'British Columbia', house:'Lakeview Vineyard', sleeps:8, beds:5, rooms:4,
+    url:'https://www.airbnb.com/rooms/1609934802564891486',
+    description:'A vineyard above Okanagan Lake with a heated pool and hot tub. Leave a day open for a swim and a walk into town.',
+    caution:'Eight guests maximum. This one only works for the smaller crew. Check Canadian travel requirements.',
+    activities:[
+      ['Swim at Sun-Oka Beach','https://bcparks.ca/sun-oka-beach-park/'],
+      ['Play Summerland Golf & Country Club','https://www.summerlandgolf.com/'],
+    ], evening:'Pick up dinner in town and eat poolside with a view of the lake.',
+  },{
+    id:'red', town:'Red Lodge', state:'Montana', house:'Point of Rocks', sleeps:16, beds:10, rooms:4,
+    url:'https://www.airbnb.com/rooms/49925194',
+    description:'A lodge on Rock Creek with a pool, sauna, hot tub and firepit. The Beartooth Highway starts nearby.',
+    caution:'Check road conditions before planning a drive over the pass.',
+    activities:[
+      ['Drive the Beartooth Highway','https://www.recreation.gov/gateways/13571'],
+      ['Golf at Red Lodge Mountain','https://golf.redlodgemountain.com/']
+    ], evening:'Swim at the house, then take a deck of cards down to the creek.',
+  },{
+    id:'sunriver', town:'Sunriver', state:'Oregon', house:'The Stay Away A-frame', sleeps:10, beds:6, rooms:5,
+    url:'https://www.airbnb.com/rooms/31475366',
+    description:'A vintage A-frame near the village with bikes, a pool table, a sauna and a hot tub. The saved July 14–18 price was $5,023.',
+    caution:'No parties. Ask the host about a quiet group stay. The saved rate may have changed.',
+    activities:[
+      ['Float the Deschutes River','https://www.sunriverresort.com/play/marina'],
+      ['Bike or golf in Sunriver','https://www.sunriverresort.com/play']
+    ], evening:'Walk to the village for dinner and finish with a pool tournament at the house.',
+  },{
+    id:'morrison', town:'Morrison', state:'Colorado', house:'Colorado Mountain Villa', sleeps:14, beds:8, rooms:4,
+    url:'https://www.airbnb.com/rooms/40139088',
+    description:'A hillside deck, hot tub and firepit in the foothills outside Denver. The saved July 14–18 price was $4,172.',
+    caution:'Respect quiet hours. The saved rate may have changed.',
+    activities:[
+      ['Hike the Trading Post Trail','https://www.redrocksonline.com/explore-red-rocks/recreation/'],
+      ['Visit Bear Creek Lake Park','https://www.lakewoodco.gov/Local-Government/Departments/Community-Resources/Parks-Forestry-and-Open-Space/A-to-Z-Park-List/Bear-Creek-Lake-Park']
+    ], evening:'Check the Red Rocks calendar for a show or cook out on the deck.',
+  }
+]
+export const photos = [
+  ['canyon','Charlie at the Grand Canyon'],
+  ['sail','Charlie out on the water'],
+  ['engaged','Charlie and Rachel showing off the ring'],
+  ['shades','Charlie in his shades'],
+  ['wheel','Charlie on the Ferris wheel'],
+  ['together','Charlie and Rachel under the pergola'],
+  ['rocks','Charlie climbing the rocks'],
+  ['peaks','Charlie and Rachel at a mountain overlook'],
+  ['falls','Charlie below the waterfall'],
+  ['hike','Charlie out for a hike'],
+  ['overlook','Charlie and Rachel on the coast'],
+  ['lookout','Charlie on the canyon rim'],
+]
+export const dates = Array.from({length:62}, (_,i)=>new Date(Date.UTC(2027,6,i+1)))
+const format = (date, opts) => date.toLocaleDateString('en-US',{...opts,timeZone:'UTC'})
+export const longDay = d => format(d,{weekday:'long',month:'long',day:'numeric'})
+const shortDay = d => format(d,{weekday:'short'})
+export function range(i,j) {
+  const a=dates[i], b=dates[j]
+  return format(a,{month:'short',day:'numeric'})+'–'+(a.getUTCMonth()===b.getUTCMonth()?b.getUTCDate():format(b,{month:'short',day:'numeric'}))
+}
+export const target = dates.findIndex(d=>d.toISOString().slice(0,10)===config.start.slice(0,10))
+export const windows = dates.flatMap((d,i)=>{
+  const end=i+4
+  if(![3,4,5].includes(d.getUTCDay()) || !dates[end]) return []
+  return [{i, label:range(i,end), days:shortDay(d)+'–'+shortDay(dates[end]), holiday:i<=3, slots:[i,i+1,i+2,i+3,end]}]
+})
+export function summarize(days) {
+  const groups=[]
+  for(const d of [...days].sort((a,b)=>a-b)){
+    const last = groups.at(-1)
+    if(last && last[1]+1===d) last[1]=d
+    else groups.push([d,d])
+  }
+  return groups.map(([i,j])=>i===j?format(dates[i],{month:'short',day:'numeric'}):range(i,j)).join(', ')
+}
+export function rank(responses) {
+  return windows.map(w=>({...w, people:responses.filter(r=>r.rsvp!=='no' && w.slots.every(d=>r.days.includes(d))).map(r=>r.name)}))
+    .sort((a,b)=>b.people.length-a.people.length || a.holiday-b.holiday ||
+      Math.abs(a.i-target)-Math.abs(b.i-target) || a.i-b.i)
+}
+export const costs = (people,home,cars,rate,flight) => {
+  const group = home+cars*rate+1000
+  return {group,share:group/people,total:group/people+flight}
+}
+export const statuses = {yes:'Count me in',maybe:'Maybe',no:'Can’t make it'}
+export const budgets = {ok:'Works for me',lower:'Prefer a lower cost',unsure:'Need more details'}
