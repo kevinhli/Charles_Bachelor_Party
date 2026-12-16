@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {randomBytes} from 'node:crypto'
-import {readBoard,submitReply,latestReplies,mergeEntries,syncSelection} from '../board.js'
+import {readBoard,submitReply,latestReplies,mergeEntries,syncSelection,guestNotes} from '../board.js'
 import {receiver} from './receiver-fixture.js'
 
 const endpoint='https://example.invalid/exec'
@@ -128,4 +128,23 @@ test('each name has one RSVP and one active budget answer after repeated edits',
     assert.equal(totals[budget],1)
     assert.equal(Object.values(totals).reduce((a,b)=>a+b),1)
   }
+})
+
+test('Crew keeps notes with the right person across edits and standalone messages',async t=>{
+  const {entry}=setup(t)
+  await submitReply(endpoint,entry)
+  const send=(person,note)=>submitReply(endpoint,{kind:'note',person,note,id:crypto.randomUUID()})
+  await send(1,'See you there!')
+  await submitReply(endpoint,{...entry,id:crypto.randomUUID(),note:'',days:[4],rsvp:'maybe'})
+  await send(14,'Congrats, Charles!')
+  const {entries,totals}=await readBoard(endpoint)
+  const notes=guestNotes(entries)
+  assert.deepEqual(notes.get(1).map(e=>e.note),['See you there!',entry.note])
+  assert.deepEqual(notes.get(14).map(e=>e.note),['Congrats, Charles!'])
+  assert.equal(notes.has(15),false)
+  const replies=latestReplies(entries)
+  assert.equal(replies.length,1)
+  assert.equal(replies[0].rsvp,'maybe')
+  assert.deepEqual(replies[0].days,[4])
+  assert.deepEqual(totals,{ok:1,lower:0,unsure:0})
 })

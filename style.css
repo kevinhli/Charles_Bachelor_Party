@@ -170,11 +170,11 @@ legend{padding:0;margin:0 0 15px;font-size:21px}
 #feedback-count{margin-top:18px}
 #roster{margin:30px 0 40px}
 #roster ul{display:grid;grid-template-columns:1fr 1fr;gap:0 42px;padding:0}
-#roster li{display:flex;align-items:center;gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
+#roster li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px 14px;padding:16px 0;border-bottom:1px solid var(--line)}
 #roster li>strong{margin-right:auto}
 #roster .responses{margin-bottom:34px}
 #roster .responses ul{grid-template-columns:1fr}
-#roster .responses li{display:grid;grid-template-columns:auto minmax(165px,26%) 125px 1fr auto}
+#roster .responses li{grid-template-columns:auto minmax(165px,26%) 125px minmax(0,1fr) auto}
 #roster .responses .text{grid-column:5}
 #roster .answer{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
 .answer:before{content:'';width:9px;height:9px;border-radius:50%;background:#367052;flex:none}
@@ -187,10 +187,15 @@ legend{padding:0;margin:0 0 15px;font-size:21px}
 .initial{display:grid;place-items:center;flex:none;background:#e7ecdc;font:700 21px Fraunces}
 .section-heading{display:flex;justify-content:space-between;align-items:center;gap:20px}
 .section-heading p{color:var(--dull);font-size:18px}
-#thread{margin-top:6px}
-#thread article{padding:18px 0;border-top:1px solid var(--line)}
-#thread time{color:var(--dull);font-size:14px;margin-left:12px}
-#thread p,#preview{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px}
+.charles-note label span,.charles-note small{font-size:14px;color:var(--dull);font-weight:450}
+.charles-note textarea{margin-bottom:4px}
+.charles-note small{display:block}
+.guest-notes{grid-column:2/-1;min-width:0}
+.guest-notes blockquote{margin:0;border-left:2px solid #d99554;padding:0 0 0 14px}
+.guest-notes blockquote+blockquote{margin-top:14px}
+.guest-notes time{display:block;color:var(--dull);font-size:13px;margin-top:4px}
+.guest-notes p,#preview{white-space:pre-wrap;overflow-wrap:anywhere}
+#preview{margin-top:8px}
 dialog{max-width:min(92vw,510px);width:100%;max-height:90dvh;border:none;border-radius:10px;background:var(--paper);color:var(--ink);padding:30px;overscroll-behavior:contain}
 body:has(dialog[open]){overflow:hidden}
 dialog::backdrop{background:#0c211bc2}
@@ -260,6 +265,7 @@ dialog .button{width:100%}
   #roster .responses li{grid-template-columns:auto 1fr auto;gap:4px 12px;padding:14px 0}
   #roster .responses .text{grid-area:1/3}
   #roster .answer{grid-column:2/-1;margin-top:4px}
+  .guest-notes{margin-top:8px}
   .free-days{grid-column:2/-1}
   #rsvp-form{max-width:585px;margin:20px auto 0}
   .sun{top:49%;left:11%;width:85px}
@@ -359,8 +365,10 @@ body:has(dialog[open]) :is(.print,.snapshot,.cloud){animation-play-state:paused}
 .print[data-photo="14"] img{object-position:15% 50%}
 @media(min-width:1051px){
   .stage{width:75%;max-width:1104px;padding:0}
-  #crew,#messages{min-height:480px}
-  #crew .west,#messages .west{top:52%}
+  #crew{min-height:570px}
+  #crew .west{top:24%}
+  #crew .west-low{bottom:5%}
+  #crew .east-low{top:56%}
   #budget .west{top:34%}
   #budget .east-low{top:63%}
   #stays .east-low{top:39%}
@@ -374,18 +382,14 @@ body:has(dialog[open]) :is(.print,.snapshot,.cloud){animation-play-state:paused}
   .print{--size:clamp(64px,16vw,102px)}
   .print.wide-only{display:none}
   .section-heading .print{position:relative;inset:auto;margin:0 10px}
-  #options,#budget>fieldset,#message-form,.stays article{position:relative}
+  #options,#budget>fieldset,.stays article{position:relative}
   .budget-heading{padding-left:124px;min-height:140px}
   #options .print.west{inset:0 auto auto 5px}
   #budget>fieldset{padding-left:128px;min-height:118px}
   #budget>fieldset .print{inset:0 auto auto 7px;rotate:-6deg}
-  #message-form .print{inset:auto 10px -14px auto;width:clamp(56px,16vw,68px)}
   .stays article .print{width:78px;top:-13px;right:5px;left:auto;bottom:auto}
   .stays article .print.west-low{left:6px;right:auto}
   .stays{row-gap:56px;margin-top:48px}
-}
-@media(max-width:800px){
-  #thread{margin-top:24px}
 }
 @media(max-width:600px){
   .section-heading{gap:12px}
@@ -400,7 +404,6 @@ body:has(dialog[open]) :is(.print,.snapshot,.cloud){animation-play-state:paused}
 }
 @media(max-width:374px){
   .group-bar{font-size:13px;gap:8px}
-  #message-form .button{font-size:14px;padding-inline:12px}
 }
 @media(prefers-reduced-motion:reduce){
   :root{scroll-behavior:auto}*{transition:none!important;animation:none!important}

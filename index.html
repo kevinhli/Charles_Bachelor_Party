@@ -12,8 +12,8 @@
   <link rel="icon" href="assets/mark.svg">
   <link rel="preload" as="image" href="assets/range.svg">
   <link rel="preload" as="font" href="assets/fonts/fraunces.woff2" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=4">
-  <script type="module" src="app.js?v=4"></script>
+  <link rel="stylesheet" href="style.css?v=5">
+  <script type="module" src="app.js?v=5"></script>
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -26,7 +26,7 @@
 <header>
   <a class="brand" href="#home"><img src="assets/mark.svg" width="57" height="32" alt="">Blyth ’27</a>
   <nav aria-label="Trip planner">
-    <a href="#dates">Dates</a><a href="#stays">Destinations</a><a href="#budget">Budget</a><a href="#crew">The crew</a><a href="#messages">Messages</a>
+    <a href="#dates">Dates</a><a href="#stays">Destinations</a><a href="#budget">Budget</a><a href="#crew">The crew</a>
   </nav>
   <button class="rsvp" data-section="dates"><svg><use href="#person"/></svg><span>RSVP</span></button>
 </header>
@@ -92,7 +92,11 @@
             </div>
             <div id="cost-answer" class="attendance" role="radiogroup" aria-labelledby="budget-label" aria-describedby="date-estimate"></div>
           </div>
-          <label>Group message (optional)<textarea rows="2" maxlength="400"></textarea></label>
+          <div class="charles-note">
+            <label for="charles-note">Message for Charles <span>(optional)</span></label>
+            <textarea id="charles-note" rows="3" maxlength="400" aria-describedby="note-visibility"></textarea>
+            <small id="note-visibility">Posted publicly under your name on The Crew.</small>
+          </div>
         </div>
         <div class="rsvp-submit">
           <button class="button" id="submit-rsvp"><span>Review RSVP</span> <svg><use href="#arrow"/></svg></button>
@@ -133,26 +137,12 @@
       </div>
       <fieldset><legend>How does Charlie’s estimate sound?</legend><div id="feedback"></div></fieldset>
       <p>Need help with costs? Message Charlie privately.</p>
-      <div class="actions"><button class="button" data-section="dates">Back to RSVP <svg><use href="#arrow"/></svg></button><button class="text" data-section="messages">Leave a message</button></div>
+      <div class="actions"><button class="button" data-section="dates">Back to RSVP <svg><use href="#arrow"/></svg></button></div>
       <div id="feedback-count"></div>
     </section>
     <section id="crew" class="panel" hidden aria-labelledby="crew-heading">
       <div class="section-heading"><h2 id="crew-heading">The crew</h2></div>
       <div id="roster"></div>
-    </section>
-    <section id="messages" class="panel" hidden aria-labelledby="message-heading">
-      <div class="section-heading">
-        <div><h2 id="message-heading">Messages</h2>
-        <p>Messages are public.</p></div>
-      </div>
-      <div class="split">
-        <form id="message-form">
-          <label>Your name<select class="names" required></select></label>
-          <label>Message<textarea required rows="4" maxlength="400" placeholder="What should we do together?"></textarea></label>
-          <button class="button">Review message <svg><use href="#arrow"/></svg></button>
-        </form>
-        <div id="thread" aria-live="polite"></div>
-      </div>
     </section>
   </div>
 </main>
@@ -160,7 +150,7 @@
   <button class="dismiss" aria-label="Close"><svg><use href="#close"/></svg></button>
   <h2></h2><div id="preview"></div>
   <div id="publish">
-    <p>Anyone can see your name, RSVP, dates and messages.</p>
+    <p>Anyone can see your response on The Crew.</p>
     <button class="button" id="post"></button>
   </div>
   <button class="button" id="results" hidden></button>

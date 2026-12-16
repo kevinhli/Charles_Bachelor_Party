@@ -84,3 +84,15 @@ export function syncSelection(draft,entries){
   return {...draft,savedId:latest.id,rsvp:latest.rsvp,days:[...latest.days],
     budget:draft.budgetChanged || base===latest?draft.budget:''}
 }
+
+// Both the original notes and messages included with an RSVP belong to the
+// guest, independent of which RSVP is currently active. Input is newest first.
+export function guestNotes(entries){
+  const notes=new Map()
+  for(const entry of entries){
+    if(!entry.note)continue
+    if(!notes.has(entry.person))notes.set(entry.person,[])
+    notes.get(entry.person).push(entry)
+  }
+  return notes
+}
