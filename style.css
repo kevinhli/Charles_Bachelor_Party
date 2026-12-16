@@ -103,11 +103,12 @@ h1 span:after{transform:scaleX(-1)}
 .stage{max-width:1180px;margin:auto;padding:0 38px;scroll-margin-top:var(--header)}
 .panel{position:relative;padding:38px 0 28px}
 .panel>p{font-size:18px;color:var(--dull)}
-.group-bar,.date-tools,.actions,.key,.key span,.date-tools>div,.voting,footer,#bill div,#feedback{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.group-bar,.date-tools,.actions,.key,.key span,.date-tools>div,footer,#bill div,#feedback{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .group-bar{border-bottom:1px solid var(--line);padding:10px 0;font-size:14px;gap:12px}
 #sync-state{color:var(--orange)}
+#sync-state:empty,.stage:has(#crew:not([hidden])) .group-bar a{display:none}
 .group-bar:not([hidden])+.panel,.group-bar:not([hidden])~.panel{padding-top:32px}
-.date-tools,.voting,footer,#bill div{justify-content:space-between}
+.date-tools,footer,#bill div{justify-content:space-between}
 .date-tools{margin:26px 0 12px}
 .date-tools .line,.window .line{min-height:38px;padding:8px 14px;font-size:14px}
 .key{font-size:14px}
@@ -129,31 +130,18 @@ h1 span:after{transform:scaleX(-1)}
 .grid small{font-size:11px;position:absolute;bottom:0;right:4px;opacity:.85}
 .month .text{font-size:14px}
 .actions{padding:22px 0;border-bottom:1px solid var(--line);gap:24px}
-.actions strong{margin-right:auto}
 .split{grid-template-columns:1.35fr 1fr;gap:8%;margin:40px 0 14px}
 .split p{color:var(--dull);margin-bottom:16px}
 .window{padding:12px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:6px 14px}
 .window span,#roster li div span{display:block;color:var(--dull);font-size:14px}
 .who{grid-column:1/-1}
 .window .line{min-width:88px}
-.stay-tools{display:flex;align-items:center;gap:18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 0;margin-top:22px}
-.stay-tools label{font-size:15px}
-.stay-tools select{margin:4px 0 0}
-.stay-tools p{font-size:14px;color:var(--dull);margin-left:auto}
-.stays .unavailable>:not(.print){filter:grayscale(1);color:#50524d}
-.unavailable .house-photo{opacity:.5}
-.stays button:disabled{cursor:not-allowed}
-.check-status{font-weight:700;margin-top:14px;color:#406a4f}
-.unavailable .check-status{color:#262921}
-.stays .calendar-report{margin:4px 0 0}
-.calendar-report summary{font-size:15px;color:var(--orange)}
-.calendar-report label{font-size:14px;margin-top:8px}
-.calendar-report select{margin:5px 0}
-.calendar-report .import{border-top:1px solid var(--line);padding-top:10px}
-.import input{margin:5px 0;padding:5px;font-size:13px}
-.import-status{font-size:13px}
-.check-actions{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;font-size:13px}
-#place-warning{color:var(--orange);font-size:14px;margin:-8px 0 12px}
+.stay-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px}
+.stay-tools a{color:var(--orange);font-weight:650}
+.stay-tools label{display:flex;align-items:center;gap:10px}
+.stay-tools select{margin:0;width:74px}
+.unavailable .house-photo{filter:grayscale(1);opacity:.55}
+.stays .capacity{margin-top:10px;color:var(--orange)}
 .stays{grid-template-columns:repeat(3,1fr);gap:36px 28px;margin:30px 0}
 .stays article{display:flex;flex-direction:column;border-bottom:1px solid var(--line);padding-bottom:18px}
 .house-photo{position:relative;margin-bottom:18px}
@@ -163,11 +151,10 @@ h1 span:after{transform:scaleX(-1)}
 .location{margin:4px 0 12px;font-weight:600;color:var(--orange)}
 .stays p{margin-top:10px;color:var(--dull)}
 .stays article>strong{font-size:15px}
-.stays details{margin:15px 0 20px}
+.stays details{margin:15px 0 0}
 summary{cursor:pointer;font-weight:700}
 details ul{padding-left:22px}
 details a{line-height:1.9}
-.voting{margin-top:auto}
 label,legend{display:block;font-weight:650}
 #calculator label{margin-bottom:16px}
 input,select,textarea{width:100%;background:#fffef9;padding:10px;border:1px solid #aeaf9b;border-radius:5px;font-size:16px;margin:6px 0 16px;font-weight:450}
@@ -185,11 +172,19 @@ legend{padding:0;margin:0 0 15px;font-size:21px}
 #roster ul{display:grid;grid-template-columns:1fr 1fr;gap:0 42px;padding:0}
 #roster li{display:flex;align-items:center;gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
 #roster li div{margin-right:auto}
-#roster .answer{font-size:14px;color:var(--dull)}
+#roster .responses{margin-bottom:34px}
+#roster .responses ul{grid-template-columns:1fr}
+#roster .responses li{display:grid;grid-template-columns:auto minmax(165px,26%) 125px 1fr auto}
+#roster .responses .text{grid-column:5}
+#roster .answer{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
+.answer:before{content:'';width:9px;height:9px;border-radius:50%;background:#367052;flex:none}
+.answer.maybe:before{background:#ce8316}
+.answer.no:before{background:var(--orange)}
+.free-days{display:flex;align-items:baseline;gap:9px;font-size:15px}
+.free-days svg{width:17px;height:17px;align-self:flex-start;margin-top:3px;color:var(--dull)}
 #roster li button.text{font-size:14px}
 #roster li img,.initial{width:46px;height:46px;border-radius:50%;object-fit:cover}
 .initial{display:grid;place-items:center;flex:none;background:#e7ecdc;font:700 21px Fraunces}
-#roster-invite{margin-top:10px}
 .section-heading{display:flex;justify-content:space-between;align-items:center;gap:20px}
 .section-heading p{color:var(--dull);font-size:18px}
 #thread{margin-top:6px}
@@ -275,7 +270,11 @@ dialog .button{width:100%}
   .countdown{gap:30px;min-height:85px;padding:12px}
   .departure svg{display:none}.departure strong{font-size:20px}#clock{gap:9px}#clock b{font-size:32px}
   .split,#roster ul,.identity,.rsvp-picks{grid-template-columns:1fr;gap:20px}
-  #roster ul{gap:0}.actions{gap:16px}.actions strong{width:100%}
+  #roster ul{gap:0}.actions{gap:16px}
+  #roster .responses li{grid-template-columns:auto 1fr auto;gap:4px 12px;padding:14px 0}
+  #roster .responses .text{grid-area:1/3}
+  #roster .answer{grid-column:2/-1;margin-top:4px}
+  .free-days{grid-column:2/-1}
   #rsvp-form{max-width:585px;margin:20px auto 0}
   .sun{top:49%;left:11%;width:85px}
   .cloud{top:46%;left:0}.cloud.second{top:47%;right:2%}
@@ -315,16 +314,9 @@ dialog .button{width:100%}
   .actions .button{font-size:15px;padding:12px 14px}
   .actions .text{font-size:14px}
   .stays{grid-template-columns:1fr}
-  .stay-tools{display:grid;grid-template-columns:1fr 85px;gap:8px}
-  .stay-tools label{min-width:0}.stay-tools p{margin:0;grid-column:1/-1}
-  .stay-tools select{padding:9px 4px}
-  footer{font-size:14px}footer .brand{width:100%}
-  dialog{padding:24px 18px}
+  .stay-tools{font-size:14px}
   .split{margin-top:26px}
   .window{gap:6px}
-  #roster li{display:grid;grid-template-columns:auto 1fr auto;gap:3px 12px;padding:12px 0}
-  #roster li .answer{grid-column:2;font-size:13px;color:var(--orange)}
-  #roster li .text{grid-area:1/3/3}
   #roster li img,.initial{width:42px;height:42px}
 }
 @media(max-width:374px){
@@ -399,8 +391,8 @@ body:has(dialog[open]) :is(.print,.snapshot,.cloud){animation-play-state:paused}
   .print.wide-only{display:none}
   .section-heading .print{position:relative;inset:auto;margin:0 10px}
   #options,#budget>fieldset,#message-form,.stays article{position:relative}
-  #options{padding-left:124px}
-  #options .print.west{inset:10% auto auto 5px}
+  #options{padding-left:124px;min-height:140px}
+  #options .print.west{inset:0 auto auto 5px}
   #budget>fieldset{padding-left:128px;min-height:118px}
   #budget>fieldset .print{inset:0 auto auto 7px;rotate:-6deg}
   #message-form .print{inset:auto 10px -14px auto;width:clamp(56px,16vw,68px)}
@@ -417,14 +409,15 @@ body:has(dialog[open]) :is(.print,.snapshot,.cloud){animation-play-state:paused}
   .section-heading .print{margin:0 4px}
   .print.stamp{padding:6px}
   .print.arch,.print.patch{padding:4px}
-  #options{padding-left:calc(18vw + 18px)}
-  #options .print.west{top:25%;left:2px}
+  #options{padding-left:calc(18vw + 18px);min-height:max(100px,22vw)}
+  #options .print.west{left:2px}
   #budget>fieldset{padding-left:0}
   #budget>fieldset legend{max-width:70%;min-height:clamp(76px,22vw,105px);margin:0 0 10px;display:flex;align-items:center}
   #budget>fieldset .print{inset:auto 8px calc(100% + 12px) auto;width:min(19vw,98px)}
   footer{gap:12px}
 }
 @media(max-width:374px){
+  .group-bar{font-size:13px;gap:8px}
   #message-form .button{font-size:14px;padding-inline:12px}
 }
 @media(prefers-reduced-motion:reduce){

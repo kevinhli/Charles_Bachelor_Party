@@ -58,7 +58,7 @@
   <noscript>This planner needs JavaScript to show the dates and share responses.</noscript>
   <div class="stage">
     <div class="group-bar" hidden>
-      <span id="summary"></span><button class="text" id="refresh">Refresh</button>
+      <span id="summary"></span><a class="text" href="#crew">View RSVPs</a><button class="text" id="refresh">Refresh</button>
       <span id="sync-state" role="status"></span>
     </div>
     <section id="dates" class="panel" aria-labelledby="date-heading">
@@ -95,9 +95,6 @@
           </div>
           <div class="preferences">
             <div id="options">
-              <div class="control"><label for="location">Destination</label><a href="#stays">See stays</a></div>
-              <select id="location"><option value="">No preference</option></select>
-              <div id="place-warning" role="status" hidden></div>
               <div class="control"><label for="cost-answer">Budget</label><a href="#budget">Check costs</a></div>
               <select id="cost-answer"><option value="">No preference</option></select>
             </div>
@@ -122,18 +119,16 @@
     </section>
     <section id="stays" class="panel" hidden aria-labelledby="stay-heading">
       <div class="section-heading">
-        <div><h2 id="stay-heading">Where to stay?</h2>
-        <p>Pick one favorite. <a href="https://www.airbnb.com/wishlists/2186155294" target="_blank" rel="noreferrer">Airbnb wishlist ↗</a></p></div>
+        <h2 id="stay-heading">Possible stays</h2>
       </div>
       <div class="stay-tools">
-        <label>Four-night stay<select id="stay-dates"></select></label>
+        <a href="https://www.airbnb.com/wishlists/2186155294" target="_blank" rel="noreferrer">Airbnb wishlist ↗</a>
         <label>Guests<select id="guests">
           <option>8</option><option>9</option><option>10</option><option>11</option><option>12</option>
         </select></label>
-        <p id="stay-match" role="status"></p>
       </div>
       <div class="stays"></div>
-      <div class="actions"><strong id="vote" aria-live="polite"></strong><a class="button" href="#dates">Back to RSVP <svg><use href="#arrow"/></svg></a><a class="text" href="#budget">Check costs</a></div>
+      <div class="actions"><a class="button" href="#dates">Back to RSVP <svg><use href="#arrow"/></svg></a><a class="text" href="#budget">Check costs</a></div>
     </section>
     <section id="budget" class="panel" hidden aria-labelledby="budget-heading">
       <div class="section-heading">

@@ -1,5 +1,4 @@
-import {validCheck} from './availability.js'
-import {config,places,statuses,budgets} from './trip.js'
+import {config,statuses,budgets} from './trip.js'
 import {roster} from './roster.js'
 
 const b64 = bytes => btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
@@ -31,12 +30,8 @@ export async function pack(key,entry) {
 export async function unpack(group,encoded) {
   if(!/^[\w-]{40,3400}$/.test(encoded)) throw Error('Bad encoding')
   const response=await decrypt(group.key,encoded)
-  const {id,name,rsvp,days,place,budget,note,kind}=response
-  if(kind==='calendar'){
-    if(!/^[a-f0-9-]{36}$/.test(id) || !validCheck(response))throw Error('Bad calendar entry')
-    const {start,result,checked}=response
-    return {id,kind,place,start,result,checked}
-  }
+  // Older RSVPs may also contain a destination preference. Read only the fields still in use.
+  const {id,name,rsvp,days,budget,note,kind}=response
   if(!group.names.includes(name) || !/^[a-f0-9-]{36}$/.test(id) || !['picks','note'].includes(kind) ||
      typeof note!=='string' || note.length>400) throw Error('Bad message')
   if(kind==='note'){
@@ -44,9 +39,9 @@ export async function unpack(group,encoded) {
     return {kind,name,id,note}
   }
   if(!Object.hasOwn(statuses,rsvp) || (budget!=='' && !Object.hasOwn(budgets,budget)) ||
-    (place!=='' && !places.some(p=>p.id===place)) || !Array.isArray(days) || days.length>62 ||
+    !Array.isArray(days) || days.length>62 ||
     !days.every(d=>Number.isInteger(d)&&d>=0&&d<62) || new Set(days).size!==days.length) throw Error('Bad response')
-  return {kind,name,id,rsvp,days,place,budget,note}
+  return {kind,name,id,rsvp,days:rsvp==='no'?[]:days,budget,note}
 }
 // A forwarded link grants access to one reply. Never put the group key in it.
 // Only send the person's index, so the receiver can match the private roster.
@@ -60,7 +55,6 @@ export async function readReply(value){
   const key=await importKey(secret)
   const codes=Array.from({length:18},(_,i)=>String(i))
   const entry=await unpack({key,names:codes},data)
-  if(entry.kind==='calendar')throw Error('Invalid reply')
   return {...entry,index:Number(entry.name)}
 }
 

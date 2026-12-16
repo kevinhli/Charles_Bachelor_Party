@@ -10,7 +10,7 @@ export const places = [
   {
     id:'gallatin', town:'Gallatin Gateway', state:'Montana', house:'Montana Escape', sleeps:12, beds:7, rooms:5,
     url:'https://www.vrbo.com/2949101',
-    description:'Hot tub and firepit near Big Sky. Recheck late July availability.',
+    description:'Hot tub and firepit near Big Sky.',
     caution:'The title says 14, but the details list 12 guests. No events. Check with the host before booking.',
     activities:[
       ['Raft the Gallatin River','https://montanawhitewater.com/locations/gallatin-office-big-sky-mt/'],
@@ -47,7 +47,7 @@ export const places = [
   },{
     id:'sunriver', town:'Sunriver', state:'Oregon', house:'The Stay Away A-frame', sleeps:10, beds:6, rooms:5,
     url:'https://www.airbnb.com/rooms/31475366',
-    description:'A-frame with bikes, a sauna and a hot tub. July 14–18 estimate of $5,023.',
+    description:'A-frame with bikes, a sauna and a hot tub. Four-night estimate of $5,023.',
     caution:'No parties. Ask the host about a quiet group stay. The saved rate may have changed.',
     activities:[
       ['Float the Deschutes River','https://www.sunriverresort.com/play/marina'],
@@ -56,7 +56,7 @@ export const places = [
   },{
     id:'morrison', town:'Morrison', state:'Colorado', house:'Colorado Mountain Villa', sleeps:14, beds:8, rooms:4,
     url:'https://www.airbnb.com/rooms/40139088',
-    description:'Deck, hot tub and firepit near Denver. July 14–18 estimate of $4,172.',
+    description:'Deck, hot tub and firepit near Denver. Four-night estimate of $4,172.',
     caution:'Respect quiet hours. The saved rate may have changed.',
     activities:[
       ['Hike the Trading Post Trail','https://www.redrocksonline.com/explore-red-rocks/recreation/'],

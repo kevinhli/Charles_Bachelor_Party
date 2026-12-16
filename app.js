@@ -1,4 +1,3 @@
-import {datedURL,preferredStart,availability,bookedNights} from './availability.js'
 import {config,lineup,places,photos,dates,range,longDay,target,windows,summarize,rank,costs,statuses,budgets} from './trip.js'
 import {unlock,pack,unpack,publishURL,readEntries,latest,replyLink,readReply} from './sync.js'
 
@@ -19,25 +18,27 @@ function read(k,store='localStorage'){
 function save(k,v,store='localStorage'){
   try{window[store].setItem('blyth27-'+k,v);return true}catch{return false}
 }
-const blank = ()=>({days:[],rsvp:'',place:'',budget:'',person:-1,note:'',message:''})
+const blank = ()=>({days:[],rsvp:'',budget:'',person:-1,note:'',message:''})
 let draft=blank(), stored=true
 try{Object.assign(draft,JSON.parse(read('draft')))}catch{ /* Start fresh */ }
+delete draft.place // Ignore a destination left in a draft from an older version.
 const names=()=>group?.names??lineup
 let group, secret, entries=[], replies=[], pending, expanded=false, checking=false, loaded=false
 let current='dates', photoIndex=0
-const chosen=()=>places.find(p=>p.id===draft.place)
 const own=()=>replies.find(e=>e.name===names()[draft.person])
-const dirty=()=>draft.days.length||draft.place||draft.budget||draft.note||draft.rsvp
+const dirty=()=>draft.days.length||draft.budget||draft.note||draft.rsvp
 function persist(){
   stored=save('draft',JSON.stringify(draft))
   status()
 }
+function matchesPosted(saved){
+  return saved && saved.rsvp===draft.rsvp && !draft.note &&
+    (draft.rsvp==='no'||(saved.budget===draft.budget &&
+      summarize(saved.days)===summarize(draft.days)))
+}
 function status(){
   const saved=own()
-  const matches=saved && saved.rsvp===draft.rsvp && !draft.note &&
-    (draft.rsvp==='no'||(saved.place===draft.place && saved.budget===draft.budget &&
-      summarize(saved.days)===summarize(draft.days)))
-  setText('#draft-info',!stored?'Storage blocked. Keep this tab open.':matches?'✓ RSVP posted':dirty()?'Draft · Not posted yet':'')
+  setText('#draft-info',!stored?'Storage blocked. Keep this tab open.':matchesPosted(saved)?'✓ RSVP posted':dirty()?'Draft · Not posted yet':'')
   setText('#submit-rsvp span',saved?'Review updated RSVP':'Review RSVP')
   $('#resume').hidden=!pending||pending.forwarded||pending.index!==draft.person||pending.kind!=='picks'
 }
@@ -141,17 +142,7 @@ $('.calendars').innerHTML=['July','August'].map((m,index)=>{
   ${dates.slice(start,start+31).map((d,j)=>`<button type="button" data-day="${start+j}" class="${start+j<5?'holiday':''}">${j+1}</button>`).join('')}</div>
   <button type="button" class="text" data-full="${index}">Select all of ${m}</button></div>`
 }).join('')
-let dateSignature=draft.days.join(',')
-const selectedWindow=Number(read('stay-start'))
-let stayStart=read('stay-start')!==null && windows.some(w=>w.i===selectedWindow)?selectedWindow:preferredStart(draft.days)
 function updateDates(){
-  const signature=draft.days.join(',')
-  if(signature!==dateSignature){
-    stayStart=preferredStart(draft.days)
-    dateSignature=signature
-    save('stay-start',stayStart)
-  }
-  updateStays()
   all('[data-day]').forEach((button,i)=>{
     const selected=draft.days.includes(i)
     const count=replies.filter(r=>r.rsvp!=='no'&&r.days.includes(i)).length
@@ -216,29 +207,12 @@ $('.stays').innerHTML=places.map((p,i)=>`<article>
   <h3>${p.town}</h3><div class="location">${p.state} · ${external(p.url,i?'Airbnb':'Vrbo')}</div>
   <strong>${p.sleeps}${p.id==='red'?'+':''} guests · ${p.rooms} bedrooms · ${p.beds} beds</strong>
   <p>${p.description}</p>
-  <div class="check-status"></div>
-  <details class="calendar-report"><summary>Check dates</summary>
-    <a target="_blank" rel="noreferrer"></a>
-    <label>Calendar result<select>
-      <option value="unknown">Not checked</option>
-      <option value="unavailable">Unavailable</option>
-      <option value="available">Available</option>
-    </select></label>
-    <div class="check-actions"><span></span><a target="_blank" rel="noreferrer" hidden>Share check on GitHub ↗</a></div>
-    <label class="import">Import booked nights (.ics)<input type="file" accept=".ics,text/calendar"></label>
-    <div class="import-status" role="status"></div>
-    <button class="text forget" hidden>Clear calendar</button>
-  </details>
+  <strong class="capacity" hidden>Too small for this group</strong>
   <details><summary>Activities &amp; house rules</summary>
     <ul>${p.activities.map(a=>'<li>'+external(a[1],a[0])+'</li>').join('')}</ul>
     <p>${p.evening}</p><p><b>Before booking</b> · ${p.caution}</p>
   </details>
-  <div class="voting"><button class="line" data-vote="${p.id}"></button><span></span></div>
 </article>`).join('')
-for(const p of places)$('#location').add(new Option(p.town+', '+p.state,p.id))
-$('#location').onchange=e=>{draft.place=e.target.value;persist();votes()}
-const localChecks=JSON.parse(read('calendar')||'[]')
-const imports=JSON.parse(read('imports')||'{}')
 const cardElements=all('.stays article')
 
 // Wide screens use the panel margins. On small screens each print belongs
@@ -266,125 +240,19 @@ placePhoto('#crew .section-heading','wheel','patch','east')
 placePhoto('#crew','together','arch','west','wide-only')
 placePhoto('#messages .section-heading','engaged','arch','east')
 placePhoto('#message-form','hug','round','west')
-const reports=()=>[...localChecks,...entries.filter(e=>e.kind==='calendar')].sort((a,b)=>b.checked-a.checked)
-const occupancy=()=>Number($('#calculator input').value)
-$('#stay-dates').onchange=e=>{stayStart=Number(e.target.value);save('stay-start',stayStart);updateStays()}
+
 $('#guests').onchange=e=>{
   $('#calculator input').value=e.target.value
   calculate()
 }
-for(const [i,card] of cardElements.entries()){
-  const report=card.querySelector('.calendar-report')
-  const place=places[i].id
-  const file=report.querySelector('input')
-  const info=report.querySelector('.import-status')
-  const clear=report.querySelector('.forget')
-  function displayImport(){
-    clear.hidden=!imports[place]
-    info.textContent=imports[place]?plural(imports[place].nights.length,'blocked night')+' · On this device':''
-  }
-  displayImport()
-  file.onchange=async()=>{
-    const source=file.files[0]
-    if(!source)return
-    try{
-      if(source.size>2_000_000)throw Error('Large file')
-      imports[place]={nights:bookedNights(await source.text()),checked:Date.now()}
-      save('imports',JSON.stringify(imports))
-      displayImport()
-      updateStays()
-    }catch{info.textContent='Use an all-day rental calendar under 2 MB.'}
-    file.value=''
-  }
-  clear.onclick=()=>{
-    delete imports[place]
-    save('imports',JSON.stringify(imports))
-    displayImport()
-    updateStays()
-  }
-  const result=report.querySelector('select')
-  result.onchange=()=>{
-    const previous=localChecks.findIndex(c=>c.place===place && c.start===stayStart)
-    if(previous!==-1)localChecks.splice(previous,1)
-    const item={kind:'calendar',place,start:stayStart,id:crypto.randomUUID(),result:result.value,checked:Date.now()}
-    localChecks.unshift(item)
-    save('calendar',JSON.stringify(localChecks))
-    updateStays()
-  }
-}
-function updateStays(){
-  const people=occupancy(), checks=reports()
-  const stay=windows.find(w=>w.i===stayStart)
+function showCapacity(people){
   $('#guests').value=people
-  $('#stay-dates').replaceChildren(...windows.map(w=>{
-    const matches=w.slots.every(d=>draft.days.includes(d))
-    return new Option(w.label+' · '+w.days+(matches?' ✓':''),w.i)
-  }))
-  $('#stay-dates').value=stayStart
-  const hint=!draft.days.length?'':stay.slots.every(d=>draft.days.includes(d))?'✓ Fits your dates · ':'Outside your dates · '
-  setText('#stay-match',hint+'Check live availability on the listing.')
-  $('#location').setCustomValidity('')
-  $('#place-warning').hidden=true
-  for(const [i,p] of places.entries()){
-    const card=cardElements[i]
-    const {blocked,label,capacity}=availability(p,stayStart,people,checks,imports[p.id])
-    const vote=card.querySelector('[data-vote]')
-    card.classList.toggle('unavailable',blocked)
-    if(!blocked && draft.place===p.id)vote.textContent='✓ My pick'
-    vote.disabled=blocked && draft.place!==p.id
-    if(blocked && draft.place===p.id){
-      vote.textContent='Remove pick'
-      $('#place-warning').hidden=false
-      setText('#place-warning',stay.label+' · '+label+'. Choose another stay.')
-      if(draft.rsvp!=='no')$('#location').setCustomValidity('Choose another stay or clear this preference.')
-    }
-    const option=$('#location').options[i+1]
-    option.disabled=blocked
-    option.textContent=p.town+(blocked?' · '+label:', '+p.state)
-    const url=datedURL(p,stayStart,people)
-    card.querySelector('.location a').href=url
-    card.querySelector('.check-status').textContent=label
-    const report=card.querySelector('.calendar-report')
-    report.hidden=!!capacity
-    const listing=report.querySelector('a')
-    listing.textContent='Open '+(i?'Airbnb':'Vrbo')+' for '+stay.label+' ↗'
-    listing.href=url
-    const check=checks.find(c=>c.place===p.id&&c.start===stayStart)
-    const shared=check && entries.some(e=>e.id===check.id)
-    report.querySelector('select').value=check?.result||'unknown'
-    report.querySelector('span').textContent=shared?'Shared with group':check?'On this device':''
-    const publish=report.querySelector('.check-actions a')
-    publish.hidden=true
-    publish.removeAttribute('href')
-    if(check && group && !shared){
-      const start=stayStart
-      pack(group.key,check).then(encoded=>{
-        if(stayStart===start && localChecks.find(c=>c.place===p.id&&c.start===start)?.id===check.id){
-          publish.href=publishURL(encoded)
-          publish.hidden=false
-        }
-      })
-    }
-  }
-}
-function votes(){
-  $('#location').value=draft.place
-  all('[data-vote]').forEach((b,i)=>{
-    const yes=b.dataset.vote===draft.place
-    const voters=replies.filter(r=>r.place===b.dataset.vote && r.rsvp!=='no')
-    b.textContent=yes?'✓ My pick':'Vote here'
-    b.setAttribute('aria-pressed',yes)
-    b.setAttribute('aria-label','Vote for '+places[i].town)
-    b.nextElementSibling.textContent=loaded?plural(voters.length,'vote'):''
+  cardElements.forEach((card,i)=>{
+    const tooSmall=people>places[i].sleeps
+    card.classList.toggle('unavailable',tooSmall)
+    card.querySelector('.capacity').hidden=!tooSmall
   })
-  updateStays()
-  setText('#vote',chosen()?'Your pick · '+chosen().town:'No destination selected')
 }
-all('[data-vote]').forEach(b=>b.onclick=()=>{
-  if(draft.rsvp==='no'){draft.rsvp='';updateFields();updateDates()}
-  draft.place=b.dataset.vote===draft.place?'':b.dataset.vote
-  persist();votes()
-})
 
 const usd=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:Number.isInteger(n)?0:2})
 const controls=[
@@ -400,7 +268,7 @@ function calculate(){
     return n
   })
   const [people,home,cars,rate,flight]=values
-  updateStays()
+  showCapacity(people)
   const {group,share,total}=costs(...values)
   $('#bill').innerHTML=[['House',home],['Vehicles',cars*rate],['Groceries & drinks',1000],['Shared by '+people,group],['Your share',share],['Your flight',flight],['Per person',total]].map(([label,value])=>`<div><dt>${label}</dt><dd>${usd(value)}</dd></div>`).join('')
 }
@@ -423,19 +291,32 @@ all('#feedback button').forEach(b=>b.onclick=()=>{
 function crew(){
   const roles=['Groom','Best man','Brother of the groom','Brother of the groom']
   const expanded=$('#roster details')?.open
-  const rows=names().map((name,i)=>{
+  const received=[], waiting=[], later=[]
+  names().forEach((name,i)=>{
     const reply=replies.find(r=>r.name===name)
-    const answer=reply?{yes:'Going',no:'Out',maybe:'Maybe'}[reply.rsvp]:i>=8?'Invite later':'Awaiting reply'
-    return `<li>
-      ${i===0?tile(3):'<span class="initial">'+name[0]+'</span>'}
+    const answer=reply && {yes:'Going',maybe:'Maybe',no:'Can’t make it'}[reply.rsvp]
+    const availability=reply && reply.rsvp!=='no' ? summarize(reply.days)||'Dates undecided' : ''
+    const row=`<li>
+      ${i===0?tile(3):'<span class="initial" aria-hidden="true">'+name[0]+'</span>'}
       <div><strong>${name}</strong><span>${roles[i]||(i<8?'Groomsman':'Friend')}</span></div>
-      ${group?'<span class="answer">'+(loaded?answer:'…')+'</span>':''}
-      <button data-person="${i}" class="text" aria-label="RSVP as ${name}">RSVP</button>
+      ${reply?`<span class="answer ${reply.rsvp}">${answer}</span>`:''}
+      ${availability?`<span class="free-days"><svg aria-hidden="true"><use href="#calendar"/></svg>${availability}</span>`:''}
+      <button data-person="${i}" class="text" aria-label="${reply?'Edit RSVP for':'RSVP as'} ${name}">${reply?'Edit':'RSVP'}</button>
     </li>`
+    if(reply)received.push(row)
+    else if(i<8)waiting.push(row)
+    else later.push(row)
   })
-  $('#roster').innerHTML=`<div class="lineup"><ul>${rows.slice(0,8).join('')}</ul></div>`+
-    (group?`<details ${expanded?'open':''}><summary>Additional invitees (${rows.length-8})</summary><ul>${rows.slice(8).join('')}</ul></details>`:
-      '<button class="text" id="roster-invite">Open invite for full names &amp; RSVPs</button>')
+  const list=rows=>`<ul>${rows.join('')}</ul>`
+  const sections=[]
+  if(received.length)sections.push(`<section class="responses"><h3>RSVPs &amp; availability</h3>${list(received)}</section>`)
+  if(waiting.length){
+    if(loaded)sections.push('<h3>Awaiting reply</h3>')
+    sections.push(list(waiting))
+  }
+  if(later.length)sections.push(`<details ${expanded?'open':''}><summary>Additional invitees (${later.length})</summary>${list(later)}</details>`)
+  if(!group)sections.unshift('<button class="text" id="roster-invite">Open invite to see RSVPs &amp; dates</button>')
+  $('#roster').innerHTML=sections.join('')
   if(!group)$('#roster-invite').onclick=access
 }
 function messages(){
@@ -453,7 +334,7 @@ function messages(){
   if(!thread.childElementCount)thread.textContent=!group?'Open your invite to read the thread.':loaded?'No messages yet.':'Messages haven’t loaded yet.'
 }
 function render(){
-  updateDates();votes();feedback();crew();messages();status()
+  updateDates();feedback();crew();messages();status()
   if(group){
     $('.group-bar').hidden=false
     setText('#summary',loaded?replies.filter(e=>e.rsvp==='yes').length+' in · '+replies.filter(e=>e.rsvp==='maybe').length+' maybe · '+replies.filter(e=>e.rsvp==='no').length+' out':'Group RSVPs')
@@ -471,16 +352,19 @@ function updateFields(){
   setText('#invite',group?'Group invite':'Open invite')
 }
 function switchName(index){
-  if(draft.person===index)return true
-  if(draft.person>=0 && (dirty()||draft.message) && !confirm('Switch names and clear this draft?')){
-    updateFields()
-    return false
+  if(draft.person===index){
+    if(!own() || dirty())return true
+  }else if(draft.person>=0){
+    if((draft.message || (dirty() && !matchesPosted(own()))) && !confirm('Switch names and clear this draft?')){
+      updateFields()
+      return false
+    }
+    draft=blank()
   }
-  if(draft.person>=0)draft=blank()
   draft.person=index
   const previous=own()
   if(previous && !dirty()){
-    for(const k of ['days','rsvp','place','budget'])draft[k]=previous[k]
+    for(const k of ['days','rsvp','budget'])draft[k]=previous[k]
   }
   updateFields();persist();render()
   return true
@@ -584,11 +468,11 @@ window.addEventListener('focus',()=>{
   }
 })
 function preview(entry){
-  const {index,kind,note,days,place,rsvp,budget}=entry
+  const {index,kind,note,days,rsvp,budget}=entry
   const parts=[names()[index]||'Guest '+(index+1)]
   if(kind==='picks'){
     parts.push(statuses[rsvp])
-    if(rsvp!=='no')parts.push(summarize(days)||'Dates undecided',places.find(p=>p.id===place)?.town,budgets[budget])
+    if(rsvp!=='no')parts.push(summarize(days)||'Dates undecided',budgets[budget])
   }
   parts.push(note)
   setText('#preview',parts.filter(Boolean).join('\n'))
@@ -632,7 +516,7 @@ async function submit(event){
   const entry={index:draft.person,note,kind:picks?'picks':'note'}
   if(picks){
     const fields=draft.rsvp==='no'?blank():draft
-    Object.assign(entry,{rsvp:draft.rsvp,days:fields.days,place:fields.place,budget:fields.budget})
+    Object.assign(entry,{rsvp:draft.rsvp,days:fields.days,budget:fields.budget})
   }
   const same=pending && !pending.forwarded && Object.keys(entry).every(k=>JSON.stringify(pending[k])===JSON.stringify(entry[k]))
   entry.id=same?pending.id:crypto.randomUUID()
