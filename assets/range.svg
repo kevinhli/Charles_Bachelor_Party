@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="460" viewBox="0 0 1440 460" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="mountain" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#e7e7de"/><stop offset=".32" stop-color="#b1c7cf"/><stop offset="1" stop-color="#597988"/>
+    </linearGradient>
+    <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#9dcccb"/><stop offset="1" stop-color="#55949b"/>
+    </linearGradient>
+    <path id="pine" d="M0 0Q-4 17-14 30L-7 29Q-12 42-22 52L-11 50Q-18 66-29 76L-14 73Q-25 89-36 99L-3 94V108H3V94L36 99Q25 89 14 73L29 76Q18 66 11 50L22 52Q12 42 7 29L14 30Q4 17 0 0"/>
+    <g id="grove">
+      <use xlink:href="#pine" transform="translate(4 30) scale(.65)"/>
+      <use xlink:href="#pine" transform="translate(29 8) scale(.82)"/>
+      <use xlink:href="#pine" transform="translate(56 48) scale(.49)"/>
+      <use xlink:href="#pine" transform="translate(77 17) scale(.76)"/>
+      <use xlink:href="#pine" transform="translate(98 53) scale(.42)"/>
+      <use xlink:href="#pine" transform="translate(118 0) scale(.94)"/>
+      <use xlink:href="#pine" transform="translate(141 39) scale(.59)"/>
+      <use xlink:href="#pine" transform="translate(164 25) scale(.68)"/>
+    </g>
+    <path id="range" d="M-25 337V170L62 111 119 175 148 162 201 214 291 124 320 160 343 149 464 250 505 231 629 309 707 345Z"/>
+    <g id="left">
+      <use xlink:href="#range" fill="url(#mountain)"/>
+      <path d="m-25 170 87-59-18 91 59-30 49 49-23-3 115 114H-25ZM170 250l121-126-23 98 44-31 42 72 18-11 86 85H233Z" fill="#466378" opacity=".29"/>
+      <path d="m291 124 29 36 23-11 121 101-81-36-25 12-35-24 49 83-60-51Z" fill="#eef5f0" opacity=".32"/>
+      <path fill="#fffdf5" d="m-17 165 79-54 57 64 29-13 53 52-45-23-9 12-10-14-18 6-28-32 7 22-38-37-32 43 8-34ZM201 214l90-90 29 36 23-11 89 75-70-37-16 4-5-21-23 23-26-38-14 51-6-26-44 52 12-33Z"/>
+    </g>
+    <g id="peaks">
+      <path d="M674 340 799 270 848 284 923 227 942 233 1042 155 1073 184 1103 157 1121 159 1187 74 1220 111 1240 117 1277 165 1314 143 1350 186 1440 115V361Z" fill="url(#mountain)"/>
+      <path d="m819 337 223-182-21 63 28-13 36 124ZM961 334l160-175 66-85-26 121 39-12-15 31 61 119Z" fill="#496979" opacity=".32"/>
+      <path d="m1187 74 33 37 20 6 37 48-18-3 65 127-52-32-18 18-39-80-17 13Z" fill="#ecf4f0" opacity=".48"/>
+      <path fill="#fffdf5" d="m923 227 119-72 31 29-18 18-16-24-6 38-10-17-42 54 9-37ZM1035 225l68-68 18 2 66-85 33 37 20 6 37 48 37-22 36 43 41-32-45 57-35-45-10 18-19-5-15 26-6-36-31-27 5 28-20-17-12 40-17-85-23 50-7-13-22 58-16-25-22 29 3-22Z"/>
+    </g>
+    <g id="shore" fill="#416c61">
+      <path d="M0 256Q140 258 232 300T427 351L502 369H0Z"/>
+      <use xlink:href="#grove" transform="translate(20 162) scale(1.1) rotate(10)"/>
+      <use xlink:href="#grove" transform="translate(190 230) scale(.69) rotate(11)"/>
+      <use xlink:href="#grove" transform="translate(284 278) scale(.47) rotate(9)"/>
+      <use xlink:href="#grove" transform="translate(361 317) scale(.32) rotate(5)"/>
+      <use xlink:href="#grove" transform="translate(411 334) scale(.24) rotate(10)"/>
+    </g>
+    <path id="wave" d="M-90 0Q-45 -8 0 0T90 0T180 0T270 0T360 0T450 0T540 0T630 0T720 0T810 0T900 0T990 0T1080 0T1170 0T1260 0T1350 0T1440 0T1530 0"/>
+  </defs>
+  <path fill="#b1c7c7" d="M0 285 201 164 325 233 419 202 534 287 580 278 674 323 782 305 871 263 910 275 982 227 1061 258 1180 131 1440 223V351H0Z"/>
+  <use xlink:href="#left"/><use xlink:href="#peaks"/>
+  <path fill="#90a98e" d="M0 329V235Q158 268 246 256T480 293T652 312T846 308T1010 274T1134 264T1440 190V358H0Z"/>
+  <path fill="#6d9280" d="M0 243Q220 250 335 293T571 330T770 328T999 299T1190 282T1440 217V353H0Z"/>
+  <path fill="url(#lake)" d="M0 344H1440V460H0Z"/>
+  <path fill="#ecf5e9" opacity=".3" d="m135 345 172 77 211-77Zm745 0 201 65 120-65Z"/>
+  <path stroke="#fdf5d9" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6" d="M601 355h202m24 0h35M546 362h89m26 0h77m21 0h15m-81 8h68m-147 20h91m-30 8h67m22-8h22m-131 38h89m-18 11h76"/>
+  <g stroke="#fbfcf2" fill="none" stroke-width="3.2" opacity=".64">
+    <use xlink:href="#wave" y="377"/><use xlink:href="#wave" x="66" y="414" opacity=".6"/><use xlink:href="#wave" x="-30" y="451" opacity=".8"/>
+  </g>
+  <use xlink:href="#shore"/><use xlink:href="#shore" transform="translate(1440 0) scale(-1 1)"/>
+  <path fill="#254f44" d="M0 290Q143 310 267 381L376 398C168 397 196 421 0 433ZM1440 284Q1320 314 1250 343T1033 389H1440Z"/>
+  <g fill="#254f44">
+    <use xlink:href="#pine" transform="translate(23 93) scale(2.5)"/>
+    <use xlink:href="#pine" transform="translate(90 180) scale(1.75)"/>
+    <use xlink:href="#grove" transform="translate(143 272) scale(.9) rotate(7)"/>
+    <use xlink:href="#grove" transform="translate(1166 303) scale(.74) rotate(-7)"/>
+    <use xlink:href="#pine" transform="translate(1321 213) scale(1.46)"/>
+    <use xlink:href="#pine" transform="translate(1416 77) scale(2.75)"/>
+    <use xlink:href="#pine" transform="translate(1366 164) scale(2)"/>
+  </g>
+  <path fill="#e6d5ae" d="M1440 355Q1330 367 1224 392T905 429Q849 430 741 460H1440Z"/>
+  <path fill="#82a274" d="M1440 381Q1359 385 1272 405T1102 456L1077 460H1440Z"/>
+  <path fill="#f7edcb" d="M1440 372Q1335 380 1250 400T1042 443L963 460H833Q883 440 992 433T1250 395T1440 367Z"/>
+  <path fill="#4f7956" d="M0 376Q97 390 160 410T380 431T545 460H0ZM1440 413Q1356 405 1300 427T1149 460H1440Z"/>
+  <g fill="#193e35">
+    <use xlink:href="#grove" transform="translate(10 265) scale(1.77) rotate(8)"/>
+    <use xlink:href="#grove" transform="translate(290 374) scale(.74) rotate(5)"/>
+    <use xlink:href="#grove" transform="translate(1337 324) scale(1.16) rotate(-12)"/>
+    <path d="M0 421Q80 408 173 426T334 460H0ZM1440 421Q1336 419 1232 460H1440Z"/>
+  </g>
+</svg>

@@ -4,11 +4,13 @@ export const config = {
   start: '2027-07-28T16:00:00-06:00',
   confirmed: false,
 }
+// In the same order as the private roster. Only the wedding party appears publicly.
+export const lineup = ['Charlie','Kevin','Galen','Jeremy','JJ','Marty','Nico','RJ']
 export const places = [
   {
     id:'gallatin', town:'Gallatin Gateway', state:'Montana', house:'Montana Escape', sleeps:12, beds:7, rooms:5,
     url:'https://www.vrbo.com/2949101',
-    description:'A hot tub, firepit and plenty of space between Bozeman and Big Sky. Charlie found a late July opening. We need to recheck dates and price.',
+    description:'Hot tub and firepit near Big Sky. Recheck late July availability.',
     caution:'The title says 14, but the details list 12 guests. No events. Check with the host before booking.',
     activities:[
       ['Raft the Gallatin River','https://montanawhitewater.com/locations/gallatin-office-big-sky-mt/'],
@@ -18,7 +20,7 @@ export const places = [
   },{
     id:'port', town:'Port Angeles', state:'Washington', house:'Mountain Estate', sleeps:12, beds:9, rooms:5,
     url:'https://www.airbnb.com/rooms/1556961989386699785',
-    description:'A private pickleball court, hot tub and game room near Olympic National Park. We could spend a whole day at the house.',
+    description:'Pickleball, a hot tub and a game room near Olympic National Park.',
     caution:'No parties or events. Check that a quiet stay with our group is allowed.',
     activities:[
       ['Hike to Marymere Falls','https://www.nps.gov/olym/planyourvisit/visiting-lake-crescent.htm'],
@@ -27,7 +29,7 @@ export const places = [
   },{
     id:'summerland', town:'Summerland', state:'British Columbia', house:'Lakeview Vineyard', sleeps:8, beds:5, rooms:4,
     url:'https://www.airbnb.com/rooms/1609934802564891486',
-    description:'A vineyard above Okanagan Lake with a heated pool and hot tub. Leave a day open for a swim and a walk into town.',
+    description:'Heated pool and hot tub overlooking Okanagan Lake.',
     caution:'Eight guests maximum. This one only works for the smaller crew. Check Canadian travel requirements.',
     activities:[
       ['Swim at Sun-Oka Beach','https://bcparks.ca/sun-oka-beach-park/'],
@@ -36,7 +38,7 @@ export const places = [
   },{
     id:'red', town:'Red Lodge', state:'Montana', house:'Point of Rocks', sleeps:16, beds:10, rooms:4,
     url:'https://www.airbnb.com/rooms/49925194',
-    description:'A lodge on Rock Creek with a pool, sauna, hot tub and firepit. The Beartooth Highway starts nearby.',
+    description:'Creekside lodge with a pool, sauna, hot tub and firepit.',
     caution:'Check road conditions before planning a drive over the pass.',
     activities:[
       ['Drive the Beartooth Highway','https://www.recreation.gov/gateways/13571'],
@@ -45,7 +47,7 @@ export const places = [
   },{
     id:'sunriver', town:'Sunriver', state:'Oregon', house:'The Stay Away A-frame', sleeps:10, beds:6, rooms:5,
     url:'https://www.airbnb.com/rooms/31475366',
-    description:'A vintage A-frame near the village with bikes, a pool table, a sauna and a hot tub. The saved July 14–18 price was $5,023.',
+    description:'A-frame with bikes, a sauna and a hot tub. July 14–18 estimate of $5,023.',
     caution:'No parties. Ask the host about a quiet group stay. The saved rate may have changed.',
     activities:[
       ['Float the Deschutes River','https://www.sunriverresort.com/play/marina'],
@@ -54,7 +56,7 @@ export const places = [
   },{
     id:'morrison', town:'Morrison', state:'Colorado', house:'Colorado Mountain Villa', sleeps:14, beds:8, rooms:4,
     url:'https://www.airbnb.com/rooms/40139088',
-    description:'A hillside deck, hot tub and firepit in the foothills outside Denver. The saved July 14–18 price was $4,172.',
+    description:'Deck, hot tub and firepit near Denver. July 14–18 estimate of $4,172.',
     caution:'Respect quiet hours. The saved rate may have changed.',
     activities:[
       ['Hike the Trading Post Trail','https://www.redrocksonline.com/explore-red-rocks/recreation/'],
@@ -75,6 +77,11 @@ export const photos = [
   ['hike','Charlie out for a hike'],
   ['overlook','Charlie and Rachel on the coast'],
   ['lookout','Charlie on the canyon rim'],
+  ['rim','Charlie on a canyon trail'],
+  ['summit','Charlie on the ridge'],
+  ['lanterns','Charlie under the lanterns'],
+  ['hug','Charlie and Rachel at home'],
+  ['coffee','Coffee with Rachel'],
 ]
 export const dates = Array.from({length:62}, (_,i)=>new Date(Date.UTC(2027,6,i+1)))
 const format = (date, opts) => date.toLocaleDateString('en-US',{...opts,timeZone:'UTC'})
