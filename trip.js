@@ -1,6 +1,7 @@
 // Calendar days use UTC everywhere so a guest's time zone never changes a trip window.
 export const config = {
   repo: 'kevinhli/Charles_Bachelor_Party',
+  receiver: '',
   start: '2027-07-28T16:00:00-06:00',
   confirmed: false,
 }

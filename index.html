@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#fff6e7">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Charles Blyth’s Bachelor Party · Summer 2027</title>
   <meta name="description" content="A summer trip for Charlie. Share your available dates, compare six mountain homes, and plan the trip together.">
   <link rel="icon" href="assets/mark.svg">
@@ -165,18 +165,15 @@
   <button class="dismiss" aria-label="Close"><svg><use href="#close"/></svg></button>
   <h2></h2><div id="preview"></div>
   <div id="publish">
-    <div id="proxy">
-      <p>Send your link to Kevin. The group will see your reply once he posts it.</p>
-      <button class="button" id="native" hidden>Share with Kevin</button>
-      <button class="line" id="copy-reply">Copy link for Kevin</button>
-    </div>
-    <div id="direct">
-      <a class="line" id="github" target="_blank" rel="noreferrer">Post with GitHub ↗</a>
+    <button class="button" id="post" hidden></button>
+    <button class="button" id="unlock-reply" hidden>Open group invite to submit</button>
+    <div id="legacy" hidden>
+      <a class="button" id="github" target="_blank" rel="noreferrer">Post with GitHub ↗</a>
       <p>Press <b>Create</b> on GitHub to share with the group. Your username is public. Your reply is encrypted.</p>
+      <button class="text" id="verify">Check if posted</button>
     </div>
-    <button class="button" id="unlock-reply" hidden>Open group invite to post</button>
-    <button class="text" id="verify">Check if posted</button>
   </div>
+  <button class="button" id="results" hidden></button>
   <p id="confirmation" role="status"></p>
 </dialog>
 <dialog id="access">

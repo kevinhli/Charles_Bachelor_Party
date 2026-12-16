@@ -14,7 +14,9 @@ async function importKey(secret) {
 export async function unlock(secret) {
   const key=await importKey(secret)
   const names=await decrypt(key,roster)
-  return {key,names}
+  // Google verifies a separate write capability. It never receives the invite key.
+  const proof=b64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('blyth27/write/v1/'+secret))))
+  return {key,names,proof}
 }
 async function decrypt(key,data) {
   const buf=bytes(data)
@@ -64,7 +66,7 @@ export function publishURL(encoded){
   url.searchParams.set('body','Encrypted group response. Please leave the line below unchanged.\n\n`'+prefix+encoded+'`')
   return url.href
 }
-export async function readEntries(group) {
+export async function readLegacyEntries(group) {
   const entries=[], seen=new Set()
   for(let page=1;page<=20;page++){
     const result=await fetch(issues+'?state=open&per_page=100&sort=created&direction=desc&page='+page,

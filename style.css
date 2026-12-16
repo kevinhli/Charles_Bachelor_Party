@@ -196,13 +196,9 @@ dialog h2{font-size:34px;margin:0 25px 20px 0}
 dialog h3{font-size:22px;letter-spacing:-.02em;margin:22px 0 6px}
 dialog p{margin:12px 0;font-size:15px}
 dialog .button{width:100%}
-#publish .button,#publish .line{display:flex;width:100%;margin-top:12px}
-#direct{padding-top:14px;margin-top:22px;border-top:1px solid var(--line)}
-#direct.primary{border:0;margin:0;padding:0}
-#direct.primary a,#native[hidden]+button{background:var(--fir);color:var(--paper)}
-#direct p{color:var(--dull);font-size:14px}
-.remember{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:15px}
-.remember input{width:18px;height:18px;margin:0;accent-color:var(--fir)}
+#publish .button,#results{display:flex;width:100%;margin-top:16px}
+#legacy p{color:var(--dull);font-size:14px}
+#confirmation:empty{display:none}
 #draft-info,#confirmation,#access-status{color:var(--orange)}
 #preview{background:#f5eacf;padding:14px;font-weight:600}
 #verify{margin-top:16px}

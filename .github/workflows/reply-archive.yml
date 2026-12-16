@@ -1,0 +1,33 @@
+name: Archive encrypted trip replies
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '37 7 * * *'
+permissions:
+  contents: write
+concurrency: trip-reply-archive
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch encrypted records
+        run: node receiver/export.mjs
+      - name: Update the replies branch if anything changed
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -s board.json ]]; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          blob=$(git hash-object -w board.json)
+          tree=$(printf '100644 blob %s\tboard.json\n' "$blob" | git mktree)
+          parent=()
+          if git ls-remote --exit-code --heads origin refs/heads/replies > /dev/null; then
+            git fetch --no-tags --depth=1 origin refs/heads/replies
+            if [[ "$tree" == "$(git rev-parse 'FETCH_HEAD^{tree}')" ]]; then exit 0; fi
+            parent=(-p FETCH_HEAD)
+          fi
+          commit=$(git commit-tree "$tree" "${parent[@]}" -m "Back up encrypted trip replies")
+          git push origin "$commit:refs/heads/replies"

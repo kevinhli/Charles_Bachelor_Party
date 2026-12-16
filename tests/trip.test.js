@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {dates,months,toggleDays,summarize,costs,places} from '../trip.js'
-import {pack,unpack,readEntries,publishURL,latest,replyLink,readReply} from '../sync.js'
+import {pack,unpack,readLegacyEntries,publishURL,latest,replyLink,readReply} from '../sync.js'
 
 test('both calendars cover July and August 2027 with the right weekday offsets',()=>{
   assert.equal(dates.length,62)
@@ -51,7 +51,7 @@ test('issue reader validates group entries, ignores duplicates, and uses the new
   const note=await pack(key,{name:entry.name,id:crypto.randomUUID(),kind:'note',note:'Hello!'})
   const data=[issue(altered,8),issue(note,7),issue(note,6),issue(newer,4),issue(encoded,2),{body:'Unrelated'}]
   t.mock.method(globalThis,'fetch',async()=>Response.json(data))
-  const entries=await readEntries(group)
+  const entries=await readLegacyEntries(group)
   assert.equal(entries.length,3)
   assert.equal(latest(entries).length,1)
   assert.equal(latest(entries)[0].rsvp,'maybe')

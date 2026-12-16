@@ -1,5 +1,6 @@
 import {config,lineup,places,photos,dates,range,longDay,target,months,toggleDays,summarize,costs,statuses,budgets} from './trip.js'
-import {unlock,pack,unpack,publishURL,readEntries,latest,replyLink,readReply} from './sync.js'
+import {unlock,pack,unpack,publishURL,readLegacyEntries,latest,readReply} from './sync.js'
+import {submitReply,readBoard,mergeEntries} from './board.js'
 
 const $ = s=>document.querySelector(s)
 const all = s=>[...document.querySelectorAll(s)]
@@ -25,6 +26,7 @@ delete draft.place // Ignore a destination left in a draft from an older version
 const names=()=>group?.names??lineup
 let group, secret, entries=[], replies=[], pending, checking=false, loaded=false
 let current='dates', photoIndex=0
+let sending=false,legacyEntries=null,lastRefresh=0,boardRevision=0
 const own=()=>replies.find(e=>e.name===names()[draft.person])
 const dirty=()=>draft.days.length||draft.budget||draft.note||draft.rsvp
 function persist(){
@@ -120,7 +122,7 @@ document.addEventListener('click',e=>{
   if(el.matches('a[href^="#"]') && !(e.ctrlKey||e.metaKey||e.shiftKey)){
     e.preventDefault();go(el.hash.slice(1))
   }
-  if(el.matches('.dismiss')||e.target.matches('dialog') && outside(e)) el.closest('dialog').close()
+  if(!sending && (el.matches('.dismiss')||e.target.matches('dialog') && outside(e))) el.closest('dialog').close()
   if(el.hasAttribute('data-photo'))gallery(Number(el.dataset.photo))
   if(el.dataset.section)go(el.dataset.section)
   if(el.matches('button[data-person]')){
@@ -371,6 +373,7 @@ async function copy(text,target,success){
 }
 async function connect(key){
   group=await unlock(key)
+  legacyEntries=null
   secret=key
   save('invite',key,'sessionStorage')
   if(draft.name && draft.person<0)draft.person=names().indexOf(draft.name)
@@ -393,10 +396,16 @@ $('#access-form').onsubmit=async e=>{
 }
 function checkPosted(){
   if(!pending || !entries.some(e=>e.id===pending.id))return false
-  setText('#confirmation','✓ Posted to the group')
+  const picks=pending.kind==='picks'
+  setText('#send h2',picks?'RSVP saved':'Message posted')
+  setText('#confirmation','Shared with the group.')
   $('#publish').hidden=true
+  const result=$('#results')
+  result.textContent=picks?'View the crew':'View messages'
+  result.dataset.section=picks?'crew':'messages'
+  result.hidden=false
   if(!pending.forwarded && pending.index===draft.person){
-    const field=pending.kind==='picks'?'note':'message'
+    const field=picks?'note':'message'
     if(draft[field].trim()===pending.note)draft[field]=''
     persist();updateFields()
   }
@@ -404,37 +413,82 @@ function checkPosted(){
   status()
   return true
 }
-async function refresh(){
-  if(!group||checking)return
+function displayEntries(next){
+  const changed=!loaded || next.length!==entries.length || next.some((item,i)=>item.id!==entries[i].id)
+  entries=next
+  boardRevision++
+  replies=latest(entries)
+  loaded=true
+  if(changed)render()
+  checkPosted()
+}
+async function refresh(silent=false){
+  if(!group||checking||sending)return
   checking=true
+  const revision=boardRevision
   $('#refresh').disabled=true
-  setText('#sync-state','Refreshing…')
+  if(!silent)setText('#sync-state','Refreshing…')
   try{
-    entries=await readEntries(group)
-    replies=latest(entries)
-    loaded=true
+    if(config.receiver){
+      const [current,legacy]=await Promise.all([
+        readBoard(config.receiver,group),
+        legacyEntries??readLegacyEntries(group).catch(()=>null)
+      ])
+      legacyEntries=legacy
+      // A submission can finish while a refresh is still in flight.
+      displayEntries(mergeEntries(current,legacy||[],revision===boardRevision?[]:entries))
+    }else{
+      displayEntries(await readLegacyEntries(group))
+    }
+    lastRefresh=Date.now()
     setText('#sync-state','')
-    render()
-    if(!checkPosted() && pending && $('#send').open) setText('#confirmation','Not posted yet. Check again after saving on GitHub.')
+    if(!config.receiver && pending && $('#send').open)setText('#confirmation','No post yet. Press Create on GitHub, then check again.')
   }catch{
-    setText('#sync-state',loaded?'Offline · Showing last results':'Couldn’t load replies. Try again later.')
-    if(pending)setText('#confirmation','Couldn’t verify the post. Try again later.')
+    setText('#sync-state',loaded?'Offline · Showing last results':'Couldn’t load replies. Tap Refresh to retry.')
   }finally{
-    checking=false;$('#refresh').disabled=false
+    checking=false
+    $('#refresh').disabled=false
   }
 }
-$('#refresh').onclick=refresh
-$('#verify').onclick=()=>{setText('#confirmation','Checking…');refresh()}
+$('#refresh').onclick=()=>refresh()
+$('#verify').onclick=()=>refresh()
 $('#unlock-reply').onclick=access
 $('#resume').onclick=()=>review(pending)
-let followingGitHub=false
-$('#github').onclick=()=>{followingGitHub=true}
-window.addEventListener('focus',()=>{
-  if(followingGitHub && pending && $('#send').open){
-    followingGitHub=false
-    refresh()
+if(config.receiver){
+  const autoRefresh=()=>{
+    if(!document.hidden && Date.now()-lastRefresh>15000)refresh(true)
   }
-})
+  document.addEventListener('visibilitychange',autoRefresh)
+  setInterval(autoRefresh,60000)
+}else{
+  window.addEventListener('focus',()=>{if(pending && $('#send').open)refresh()})
+}
+$('#post').onclick=async()=>{
+  if(sending||!pending||!group||!config.receiver)return
+  const {index,forwarded,...payload}=pending
+  const entry={...payload,name:names()[index]}
+  sending=true
+  $('#post').disabled=true
+  $('#send .dismiss').disabled=true
+  setText('#confirmation','Saving…')
+  try{
+    const receipt=await submitReply(config.receiver,group,entry)
+    displayEntries(mergeEntries([receipt],entries))
+    setText('#sync-state','')
+  }catch{
+    // A connection can drop after storage. Read back the same ID before offering retry.
+    try{
+      const current=await readBoard(config.receiver,group)
+      displayEntries(mergeEntries(current,entries))
+    }catch{ /* Keep the draft and the same submission ID. */ }
+    if(pending)setText('#confirmation','Couldn’t confirm the save. Your draft is here. Tap submit to retry.')
+  }finally{
+    sending=false
+    $('#post').disabled=false
+    $('#send .dismiss').disabled=false
+  }
+}
+$('#send').oncancel=e=>{if(sending)e.preventDefault()}
 function preview(entry){
   const {index,kind,note,days,rsvp,budget}=entry
   const parts=[names()[index]||'Guest '+(index+1)]
@@ -449,29 +503,20 @@ async function review(entry){
   const {index,forwarded,...payload}=entry
   pending=entry
   status()
-  const yourReply=index===1
-  const name=names()[index]
-  const type=entry.kind==='picks'?'RSVP':'message'
-  const url=base+'#reply='+await replyLink(payload,index)
-  $('#github').removeAttribute('href')
-  if(group)$('#github').href=publishURL(await pack(group.key,{...payload,name}))
-  setText('#send h2',forwarded?'Post this '+type+'?':type==='RSVP'?'Your RSVP':'Your message')
+  const picks=entry.kind==='picks'
+  setText('#send h2',forwarded?'Review reply':picks?'Your RSVP':'Your message')
   preview(entry)
-  $('#proxy').hidden=!!forwarded || yourReply
-  $('#direct').hidden=!group
-  $('#direct').classList.toggle('primary',!!forwarded || yourReply)
-  $('#unlock-reply').hidden=!!group || (!forwarded && !yourReply)
-  $('#verify').hidden=!group
+  $('#results').hidden=true
   $('#publish').hidden=false
-  setText('#confirmation','')
-  $('#copy-reply').onclick=()=>copy(url,'#confirmation','Copied. Paste the link in a private message to Kevin.')
-  $('#native').hidden=!navigator.share
-  $('#native').onclick=async()=>{
-    try{
-      await navigator.share({title:'Charlie’s trip',text:'My '+type+' for Charlie’s trip',url})
-      setText('#confirmation','Kevin can post your reply from that link.')
-    }catch(e){if(e.name!=='AbortError')$('#copy-reply').click()}
+  $('#unlock-reply').hidden=!!group
+  $('#post').hidden=!group||!config.receiver
+  setText('#post',picks?'Submit RSVP':'Post message')
+  $('#legacy').hidden=!group||!!config.receiver
+  $('#github').removeAttribute('href')
+  if(group && !config.receiver){
+    $('#github').href=publishURL(await pack(group.key,{...payload,name:names()[index]}))
   }
+  setText('#confirmation','')
   checkPosted()
   if(!$('#send').open)$('#send').showModal()
 }
