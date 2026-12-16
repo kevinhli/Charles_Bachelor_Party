@@ -55,12 +55,7 @@ setInterval(clock,1000)
 function show(id,scroll=true){
   const next=all('.panel').find(el=>el.id===id)
   if(id==='home')id='dates'
-  if(next || id==='dates'){
-    current=id
-    const reels={dates:[6,10,12,13,11],stays:[12,7,6,13,1],budget:[0,5,11,16,8],messages:[4,10,5,16,3]}
-    $('.film').hidden=!reels[current]
-    $('.film').innerHTML=(reels[current]||[]).map(tile).join('')
-  }
+  if(next || id==='dates') current=id
   all('.panel').forEach(el=>el.hidden=el.id!==current)
   all('nav a').forEach(a=>{
     if(a.hash==='#'+current && id!=='home')a.setAttribute('aria-current','page')
@@ -93,7 +88,19 @@ function gallery(i){
 function tile(i){
   return `<button type="button" data-photo="${i}"><img loading="lazy" src="${photo(i)}" alt="${photos[i][1]}"></button>`
 }
-for(const deck of all('[data-photos]'))deck.innerHTML=deck.dataset.photos.split(',').map(Number).map(tile).join('')
+function setMotion(paused){
+  document.body.classList.toggle('paused',paused)
+  const control=$('#motion')
+  control.title=paused?'Resume motion':'Pause motion'
+  control.setAttribute('aria-label',control.title)
+  control.querySelector('path').setAttribute('d',paused?'M6 4v16l13-8z':'M8 5v14m8-14v14')
+}
+setMotion(read('motion')==='paused')
+$('#motion').onclick=()=>{
+  const paused=!document.body.classList.contains('paused')
+  setMotion(paused)
+  save('motion',paused?'paused':'playing')
+}
 let touchX
 $('#viewer img').addEventListener('touchstart',e=>{touchX=e.changedTouches[0].clientX},{passive:true})
 $('#viewer img').addEventListener('touchend',e=>{
@@ -233,6 +240,32 @@ $('#location').onchange=e=>{draft.place=e.target.value;persist();votes()}
 const localChecks=JSON.parse(read('calendar')||'[]')
 const imports=JSON.parse(read('imports')||'{}')
 const cardElements=all('.stays article')
+
+// Wide screens use the panel margins. On small screens each print belongs
+// to a particular heading or photo, keeping it clear of the adjacent controls.
+function placePhoto(anchor, photoName, shape, slot, extra=''){
+  const parent=typeof anchor==='string'?$(anchor):anchor
+  const index=photos.findIndex(([name])=>name===photoName)
+  parent.insertAdjacentHTML('beforeend',tile(index))
+  const button=parent.lastElementChild
+  button.className='print '+shape+' '+slot+' '+extra
+}
+placePhoto('#dates > .section-heading','shades','round','east')
+placePhoto('#options','sail','stamp','west')
+placePhoto('#dates','falls','arch','east-low','wide-only')
+placePhoto('.date-groups .section-heading','lookout','patch','west-low')
+placePhoto('#stays .section-heading','hike','arch','east')
+placePhoto(cardElements[0],'rim','patch','west')
+placePhoto(cardElements[2],'rocks','stamp','east-low')
+placePhoto(cardElements[4],'summit','round','west-low')
+placePhoto(cardElements[5],'peaks','print-photo','east-end','wide-only')
+placePhoto('#budget .section-heading','lanterns','stamp','east')
+placePhoto('#budget','overlook','round','west','wide-only')
+placePhoto('#budget > fieldset','coffee','print-photo','east-low')
+placePhoto('#crew .section-heading','wheel','patch','east')
+placePhoto('#crew','together','arch','west','wide-only')
+placePhoto('#messages .section-heading','engaged','arch','east')
+placePhoto('#message-form','hug','round','west')
 const reports=()=>[...localChecks,...entries.filter(e=>e.kind==='calendar')].sort((a,b)=>b.checked-a.checked)
 const occupancy=()=>Number($('#calculator input').value)
 $('#stay-dates').onchange=e=>{stayStart=Number(e.target.value);save('stay-start',stayStart);updateStays()}
@@ -394,7 +427,7 @@ function crew(){
     const reply=replies.find(r=>r.name===name)
     const answer=reply?{yes:'Going',no:'Out',maybe:'Maybe'}[reply.rsvp]:i>=8?'Invite later':'Awaiting reply'
     return `<li>
-      ${i===0?tile(4):'<span class="initial">'+name[0]+'</span>'}
+      ${i===0?tile(3):'<span class="initial">'+name[0]+'</span>'}
       <div><strong>${name}</strong><span>${roles[i]||(i<8?'Groomsman':'Friend')}</span></div>
       ${group?'<span class="answer">'+(loaded?answer:'…')+'</span>':''}
       <button data-person="${i}" class="text" aria-label="RSVP as ${name}">RSVP</button>

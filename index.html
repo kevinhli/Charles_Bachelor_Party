@@ -62,7 +62,7 @@
       <span id="sync-state" role="status"></span>
     </div>
     <section id="dates" class="panel" aria-labelledby="date-heading">
-      <h2 id="date-heading">Can you make it?</h2>
+      <div class="section-heading"><h2 id="date-heading">Can you make it?</h2></div>
       <form id="rsvp-form">
         <div class="identity">
           <label>Your name<select class="names" required></select></label>
@@ -109,21 +109,21 @@
           </div>
         </div>
       </form>
-      <div class="split date-groups">
-        <div>
-          <h3>Five days together</h3>
-          <p id="rank-info"></p>
-          <div id="rank"></div>
-          <button id="more" class="text"></button>
+      <div class="date-groups">
+        <div class="section-heading">
+          <div>
+            <h3>Five days together</h3>
+            <p id="rank-info"></p>
+          </div>
         </div>
-        <div class="prints" data-photos="1,8"></div>
+        <div id="rank"></div>
+        <button id="more" class="text"></button>
       </div>
     </section>
     <section id="stays" class="panel" hidden aria-labelledby="stay-heading">
       <div class="section-heading">
         <div><h2 id="stay-heading">Where to stay?</h2>
         <p>Pick one favorite. <a href="https://www.airbnb.com/wishlists/2186155294" target="_blank" rel="noreferrer">Airbnb wishlist ↗</a></p></div>
-        <div class="prints" data-photos="9,3"></div>
       </div>
       <div class="stay-tools">
         <label>Four-night stay<select id="stay-dates"></select></label>
@@ -139,7 +139,6 @@
       <div class="section-heading">
         <div><h2 id="budget-heading">What will it cost?</h2>
         <p>Up to $7,500 split 8–12 ways, plus flights.</p></div>
-        <div class="prints" data-photos="14,4"></div>
       </div>
       <div class="split math">
         <div>
@@ -159,28 +158,28 @@
       <div id="feedback-count"></div>
     </section>
     <section id="crew" class="panel" hidden aria-labelledby="crew-heading">
-      <h2 id="crew-heading">The crew</h2>
+      <div class="section-heading"><h2 id="crew-heading">The crew</h2></div>
       <div id="roster"></div>
-
     </section>
     <section id="messages" class="panel" hidden aria-labelledby="message-heading">
-      <h2 id="message-heading">Messages</h2>
-      <p>Visible to everyone with the group invite.</p>
+      <div class="section-heading">
+        <div><h2 id="message-heading">Messages</h2>
+        <p>Visible to everyone with the group invite.</p></div>
+      </div>
       <div class="split">
-        <div>
-          <form id="message-form">
-            <label>Your name<select class="names" required></select></label>
-            <label>Message<textarea required rows="4" maxlength="400" placeholder="What should we do together?"></textarea></label>
-            <button class="button">Review message <svg><use href="#arrow"/></svg></button>
-          </form>
-          <div id="thread" aria-live="polite"></div>
-        </div>
-        <div class="prints" data-photos="2,15"></div>
+        <form id="message-form">
+          <label>Your name<select class="names" required></select></label>
+          <label>Message<textarea required rows="4" maxlength="400" placeholder="What should we do together?"></textarea></label>
+          <button class="button">Review message <svg><use href="#arrow"/></svg></button>
+        </form>
+        <div id="thread" aria-live="polite"></div>
       </div>
     </section>
-    <div class="film" aria-label="Photos of Charlie"></div>
     <footer>
       <a class="brand" href="#home"><img src="assets/mark.svg" width="46" height="26" alt="">Blyth ’27</a>
+      <button id="motion" aria-label="Pause motion" title="Pause motion">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg>
+      </button>
       <button class="text" id="invite">Open invite</button>
       <a href="#home">Back to top ↑</a>
     </footer>
