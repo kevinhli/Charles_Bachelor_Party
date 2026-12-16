@@ -86,17 +86,24 @@ export const photos = [
 export const dates = Array.from({length:62}, (_,i)=>new Date(Date.UTC(2027,6,i+1)))
 const format = (date, opts) => date.toLocaleDateString('en-US',{...opts,timeZone:'UTC'})
 export const longDay = d => format(d,{weekday:'long',month:'long',day:'numeric'})
-const shortDay = d => format(d,{weekday:'short'})
 export function range(i,j) {
   const a=dates[i], b=dates[j]
   return format(a,{month:'short',day:'numeric'})+'–'+(a.getUTCMonth()===b.getUTCMonth()?b.getUTCDate():format(b,{month:'short',day:'numeric'}))
 }
 export const target = dates.findIndex(d=>d.toISOString().slice(0,10)===config.start.slice(0,10))
-export const windows = dates.flatMap((d,i)=>{
-  const end=i+4
-  if(![3,4,5].includes(d.getUTCDay()) || !dates[end]) return []
-  return [{i, label:range(i,end), days:shortDay(d)+'–'+shortDay(dates[end]), holiday:i<=3, slots:[i,i+1,i+2,i+3,end]}]
+export const months = ['July','August'].map((name,i)=>{
+  const days=dates.flatMap((date,index)=>date.getUTCMonth()===6+i?[index]:[])
+  return {name,days,offset:dates[days[0]].getUTCDay()}
 })
+export function toggleDays(selected,days) {
+  const next=new Set(selected)
+  const remove=days.every(day=>next.has(day))
+  for(const day of days){
+    if(remove)next.delete(day)
+    else next.add(day)
+  }
+  return [...next].sort((a,b)=>a-b)
+}
 export function summarize(days) {
   const groups=[]
   for(const d of [...days].sort((a,b)=>a-b)){
@@ -105,11 +112,6 @@ export function summarize(days) {
     else groups.push([d,d])
   }
   return groups.map(([i,j])=>i===j?format(dates[i],{month:'short',day:'numeric'}):range(i,j)).join(', ')
-}
-export function rank(responses) {
-  return windows.map(w=>({...w, people:responses.filter(r=>r.rsvp!=='no' && w.slots.every(d=>r.days.includes(d))).map(r=>r.name)}))
-    .sort((a,b)=>b.people.length-a.people.length || a.holiday-b.holiday ||
-      Math.abs(a.i-target)-Math.abs(b.i-target) || a.i-b.i)
 }
 export const costs = (people,home,cars,rate,flight) => {
   const group = home+cars*rate+1000

@@ -8,7 +8,7 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Charles Blyth’s Bachelor Party · Summer 2027</title>
-  <meta name="description" content="A summer trip for Charlie. Pick five days, compare six mountain homes, and plan the trip together.">
+  <meta name="description" content="A summer trip for Charlie. Share your available dates, compare six mountain homes, and plan the trip together.">
   <link rel="icon" href="assets/mark.svg">
   <link rel="preload" as="image" href="assets/range.svg">
   <link rel="preload" as="font" href="assets/fonts/fraunces.woff2" type="font/woff2" crossorigin>
@@ -74,48 +74,29 @@
             </div>
           </fieldset>
         </div>
+        <section id="availability" aria-labelledby="availability-heading">
+          <div class="section-heading">
+            <h3 id="availability-heading">Select the days you’re available</h3>
+          </div>
+          <div class="calendars"></div>
+          <div class="date-tools">
+            <div><strong>Your dates</strong> <span id="selection" aria-live="polite"></span></div>
+            <button type="button" class="text" id="clear" hidden>Clear all</button>
+          </div>
+        </section>
         <div class="rsvp-picks">
-          <div id="availability">
-            <div class="date-tools">
-              <strong>Days you’re free</strong>
-              <button type="button" class="text" id="clear">Clear</button>
-            </div>
-            <div class="quick">
-              <button type="button" class="line" id="target"></button>
-              <button type="button" class="line" id="all">All dates</button>
-            </div>
-            <div class="calendar">
-              <div class="months" aria-label="Select month">
-                <button type="button" aria-pressed="true" data-month="0">July 2027</button>
-                <button type="button" aria-pressed="false" data-month="1">August 2027</button>
-              </div>
-              <div class="calendars"></div>
-            </div>
-            <div class="key"><span>Available</span><span>July 4 weekend</span></div>
+          <div id="options">
+            <div class="control"><label for="cost-answer">Budget</label><a href="#budget">Check costs</a></div>
+            <select id="cost-answer"><option value="">No preference</option></select>
           </div>
-          <div class="preferences">
-            <div id="options">
-              <div class="control"><label for="cost-answer">Budget</label><a href="#budget">Check costs</a></div>
-              <select id="cost-answer"><option value="">No preference</option></select>
-            </div>
-            <label>Group message (optional)<textarea rows="2" maxlength="400"></textarea></label>
-            <strong id="selection" aria-live="polite"></strong>
-            <button class="button" id="submit-rsvp"><span>Review RSVP</span> <svg><use href="#arrow"/></svg></button>
-            <div id="draft-info" role="status"></div>
-            <button id="resume" class="text" type="button" hidden>View pending reply</button>
-          </div>
+          <label>Group message (optional)<textarea rows="2" maxlength="400"></textarea></label>
+        </div>
+        <div class="rsvp-submit">
+          <button class="button" id="submit-rsvp"><span>Review RSVP</span> <svg><use href="#arrow"/></svg></button>
+          <div id="draft-info" role="status"></div>
+          <button id="resume" class="text" type="button" hidden>View pending reply</button>
         </div>
       </form>
-      <div class="date-groups">
-        <div class="section-heading">
-          <div>
-            <h3>Five days together</h3>
-            <p id="rank-info"></p>
-          </div>
-        </div>
-        <div id="rank"></div>
-        <button id="more" class="text"></button>
-      </div>
     </section>
     <section id="stays" class="panel" hidden aria-labelledby="stay-heading">
       <div class="section-heading">
@@ -185,13 +166,13 @@
   <h2></h2><div id="preview"></div>
   <div id="publish">
     <div id="proxy">
-      <p>Send this link to Kevin. He’ll add your reply to the group.</p>
+      <p>Send your link to Kevin. The group will see your reply once he posts it.</p>
       <button class="button" id="native" hidden>Share with Kevin</button>
       <button class="line" id="copy-reply">Copy link for Kevin</button>
     </div>
     <div id="direct">
       <a class="line" id="github" target="_blank" rel="noreferrer">Post with GitHub ↗</a>
-      <p>Press <b>Create</b> on GitHub. Your username is public, your reply is encrypted.</p>
+      <p>Press <b>Create</b> on GitHub to share with the group. Your username is public. Your reply is encrypted.</p>
     </div>
     <button class="button" id="unlock-reply" hidden>Open group invite to post</button>
     <button class="text" id="verify">Check if posted</button>

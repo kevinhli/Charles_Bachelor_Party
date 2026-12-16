@@ -1,4 +1,4 @@
-import {config,lineup,places,photos,dates,range,longDay,target,windows,summarize,rank,costs,statuses,budgets} from './trip.js'
+import {config,lineup,places,photos,dates,range,longDay,target,months,toggleDays,summarize,costs,statuses,budgets} from './trip.js'
 import {unlock,pack,unpack,publishURL,readEntries,latest,replyLink,readReply} from './sync.js'
 
 const $ = s=>document.querySelector(s)
@@ -23,7 +23,7 @@ let draft=blank(), stored=true
 try{Object.assign(draft,JSON.parse(read('draft')))}catch{ /* Start fresh */ }
 delete draft.place // Ignore a destination left in a draft from an older version.
 const names=()=>group?.names??lineup
-let group, secret, entries=[], replies=[], pending, expanded=false, checking=false, loaded=false
+let group, secret, entries=[], replies=[], pending, checking=false, loaded=false
 let current='dates', photoIndex=0
 const own=()=>replies.find(e=>e.name===names()[draft.person])
 const dirty=()=>draft.days.length||draft.budget||draft.note||draft.rsvp
@@ -38,7 +38,7 @@ function matchesPosted(saved){
 }
 function status(){
   const saved=own()
-  setText('#draft-info',!stored?'Storage blocked. Keep this tab open.':matchesPosted(saved)?'✓ RSVP posted':dirty()?'Draft · Not posted yet':'')
+  setText('#draft-info',!stored?'Storage blocked. Keep this tab open.':matchesPosted(saved)?'✓ RSVP shared with the group':dirty()?'Draft saved in this browser · Not shared yet':'')
   setText('#submit-rsvp span',saved?'Review updated RSVP':'Review RSVP')
   $('#resume').hidden=!pending||pending.forwarded||pending.index!==draft.person||pending.kind!=='picks'
 }
@@ -132,74 +132,42 @@ function outside(e){
   return e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom
 }
 
-const targetWindow=windows.find(w=>w.i===target)
-setText('#target',targetWindow.label)
-$('.calendars').innerHTML=['July','August'].map((m,index)=>{
-  const start=index*31
-  return `<div class="month" ${index?'hidden':''} aria-label="${m} 2027">
-  <div class="grid">${['Su','Mo','Tu','We','Th','Fr','Sa'].map(d=>'<span>'+d+'</span>').join('')}
-  ${'<span></span>'.repeat(dates[start].getUTCDay())}
-  ${dates.slice(start,start+31).map((d,j)=>`<button type="button" data-day="${start+j}" class="${start+j<5?'holiday':''}">${j+1}</button>`).join('')}</div>
-  <button type="button" class="text" data-full="${index}">Select all of ${m}</button></div>`
-}).join('')
+$('.calendars').innerHTML=months.map(({name,days,offset},i)=>`
+  <div class="calendar" role="group" aria-labelledby="month-${i}">
+    <div class="month-heading">
+      <strong id="month-${i}">${name} 2027</strong>
+      <button type="button" class="text" data-full="${i}"></button>
+    </div>
+    <div class="grid">
+      ${['Su','Mo','Tu','We','Th','Fr','Sa'].map(day=>'<span aria-hidden="true">'+day+'</span>').join('')}
+      ${'<span aria-hidden="true"></span>'.repeat(offset)}
+      ${days.map(d=>`<button type="button" data-day="${d}" aria-label="${longDay(dates[d])}">${dates[d].getUTCDate()}</button>`).join('')}
+    </div>
+  </div>`).join('')
+
 function updateDates(){
-  all('[data-day]').forEach((button,i)=>{
-    const selected=draft.days.includes(i)
-    const count=replies.filter(r=>r.rsvp!=='no'&&r.days.includes(i)).length
-    button.setAttribute('aria-pressed',selected)
-    button.setAttribute('aria-label',longDay(dates[i])+(i<5?', holiday weekend':'')+(count?', '+count+' free':''))
-    button.title=button.getAttribute('aria-label')
-    button.innerHTML=(i%31+1)+(count?'<small>'+count+'</small>':'')
-  })
   const declined=draft.rsvp==='no'
   $('#availability').hidden=declined
   $('#options').hidden=declined
   $('.rsvp-picks').classList.toggle('declined',declined)
-  $('#target').setAttribute('aria-pressed',targetWindow.slots.every(d=>draft.days.includes(d)))
-  $('#all').setAttribute('aria-pressed',draft.days.length===dates.length)
-  setText('#selection',declined?'':draft.days.length?summarize(draft.days):'Dates undecided')
-  const ranked=rank(replies)
-  setText('#rank-info',replies.length?'Ranked by full-trip availability. Small numbers show daily totals.':'Wednesday, Thursday or Friday starts.')
-  $('#rank').innerHTML=ranked.slice(0,expanded?ranked.length:3).map(w=>{
-    const checked=w.slots.every(i=>draft.days.includes(i))
-    return `<div class="window">
-      <div><b>${w.label}</b><span>${w.days}${w.holiday?' · Holiday':w.i===target?' · Target':''}</span></div>
-      <div>${replies.length?w.people.length+' free':''}</div>
-      <button class="line" data-window="${w.i}" aria-pressed="${checked}" aria-label="${checked?'Remove':'Add'} ${w.label}">${checked?'✓ Added':'+ Add'}</button>
-      ${w.people.length?'<span class="who">'+w.people.join(', ')+'</span>':''}
-    </div>`
-  }).join('')
-  setText('#more',expanded?'Show top three':'See all '+ranked.length+' date options')
-  $('#more').setAttribute('aria-expanded',expanded)
+  const selected=new Set(draft.days)
+  all('[data-day]').forEach(button=>button.setAttribute('aria-pressed',selected.has(+button.dataset.day)))
+  all('[data-full]').forEach(button=>{
+    const {name,days}=months[button.dataset.full]
+    button.textContent=days.every(d=>selected.has(d))?'Clear '+name:'Select all of '+name
+  })
+  $('#clear').hidden=!selected.size
+  setText('#selection',summarize(draft.days)||'None selected')
 }
-function changeDays(slots){
-  const next=new Set(draft.days)
-  const remove=slots.every(i=>next.has(i))
-  slots.forEach(i=>remove?next.delete(i):next.add(i))
-  draft.days=[...next].sort((a,b)=>a-b)
-  persist();updateDates()
-}
-$('#dates').addEventListener('click',e=>{
-  const b=e.target.closest('button')
-  if(!b)return
-  const {day,month,window:start}=b.dataset
-  if(day!==undefined)changeDays([+day])
-  if(month!==undefined){
-    all('.month').forEach((el,i)=>el.hidden=i!==+month)
-    all('[data-month]').forEach((el,i)=>el.setAttribute('aria-pressed',i===+month))
-  }
-  if(b.dataset.full!==undefined)changeDays(Array.from({length:31},(_,i)=>31*b.dataset.full+i))
-  if(start!==undefined){
-    const w=windows.find(w=>w.i===+start)
-    if(draft.rsvp==='no'){draft.rsvp='';updateFields()}
-    changeDays(w.slots)
-    $('[data-window="'+start+'"]').focus({preventScroll:true})
-  }
+$('.calendars').addEventListener('click',e=>{
+  const button=e.target.closest('button')
+  if(!button)return
+  const {day,full}=button.dataset
+  draft.days=toggleDays(draft.days,day!==undefined?[+day]:months[full].days)
+  persist()
+  updateDates()
 })
-$('#target').onclick=()=>changeDays(targetWindow.slots)
-$('#all').onclick=()=>changeDays(dates.map((_,i)=>i))
 $('#clear').onclick=()=>{draft.days=[];persist();updateDates()}
-$('#more').onclick=()=>{expanded=!expanded;updateDates(); if(!expanded)$('#rank').scrollIntoView({block:'center'})}
 
 const external=(url,title)=>`<a href="${url}" target="_blank" rel="noreferrer">${title} ↗</a>`
 $('.stays').innerHTML=places.map((p,i)=>`<article>
@@ -227,7 +195,7 @@ function placePhoto(anchor, photoName, shape, slot, extra=''){
 placePhoto('#dates > .section-heading','shades','round','east')
 placePhoto('#options','sail','stamp','west')
 placePhoto('#dates','falls','arch','east-low','wide-only')
-placePhoto('.date-groups .section-heading','lookout','patch','west-low')
+placePhoto('#availability .section-heading','lookout','patch','west-low')
 placePhoto('#stays .section-heading','hike','arch','east')
 placePhoto(cardElements[0],'rim','patch','west')
 placePhoto(cardElements[2],'rocks','stamp','east-low')

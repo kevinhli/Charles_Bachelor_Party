@@ -1,31 +1,33 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {dates,windows,rank,summarize,target,costs,places} from '../trip.js'
+import {dates,months,toggleDays,summarize,costs,places} from '../trip.js'
 import {pack,unpack,readEntries,publishURL,latest,replyLink,readReply} from '../sync.js'
 
-test('calendar includes the entire summer poll and only complete allowed windows',()=>{
+test('both calendars cover July and August 2027 with the right weekday offsets',()=>{
   assert.equal(dates.length,62)
-  assert.equal(windows.length,26)
-  assert.equal(windows[0].i,0)
-  assert.equal(windows.at(-1).slots.at(-1),61)
-  for(const w of windows){
-    assert.equal(w.slots.length,5)
-    assert.ok([3,4,5].includes(dates[w.i].getUTCDay()))
-    assert.equal(w.slots.at(-1)-w.i,4)
-  }
+  assert.deepEqual(months.map(m=>[m.name,m.offset,m.days.length]),[['July',4,31],['August',0,31]])
+  assert.deepEqual(months.flatMap(m=>m.days),dates.map((_,i)=>i))
   assert.equal(summarize([3,28,29,27,30,31,61]),'Jul 4, Jul 28–Aug 1, Aug 31')
 })
 
-test('only full availability counts, declines are excluded and late July breaks ties',()=>{
-  assert.equal(rank([])[0].i,target)
-  const people=[
-    {name:'Full',days:[13,14,15,16,17],rsvp:'yes'},
-    {name:'Partial',days:[13,14,16,17],rsvp:'maybe'},
-    {name:'Out',days:[13,14,15,16,17],rsvp:'no'}
-  ]
-  assert.deepEqual(rank(people)[0].people,['Full'])
-  assert.equal(rank(people)[0].i,13)
+test('single days toggle independently of trip length or weekday',()=>{
+  const initial=[0,30,31]
+  assert.deepEqual(toggleDays(initial,[30]),[0,31])
+  assert.deepEqual(toggleDays(initial,[7]),[0,7,30,31])
+  assert.deepEqual(initial,[0,30,31])
 })
+
+test('selecting and clearing a month leaves dates in the other month alone',()=>{
+  const [july,august]=months
+  const partial=[1,30,33,61]
+  const filled=toggleDays(partial,july.days)
+  assert.deepEqual(filled,[...july.days,33,61])
+  assert.deepEqual(toggleDays(filled,july.days),[33,61])
+  const all=toggleDays(filled,august.days)
+  assert.equal(summarize(all),'Jul 1–Aug 31')
+  assert.deepEqual(toggleDays(all,august.days),july.days)
+})
+
 test('flight estimates stay separate from group costs',()=>{
   assert.deepEqual(costs(8,5000,3,500,300),{group:7500,share:937.5,total:1237.5})
   assert.equal(costs(10,5000,3,500,700).share,750)
