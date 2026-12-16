@@ -107,7 +107,13 @@ h1 span:after{transform:scaleX(-1)}
 .group-bar{border-bottom:1px solid var(--line);padding:10px 0;font-size:14px;gap:12px}
 #sync-state{color:var(--orange)}
 #sync-state:empty,.stage:has(#crew:not([hidden])) .group-bar a{display:none}
-.group-bar:not([hidden])+.panel,.group-bar:not([hidden])~.panel{padding-top:32px}
+.group-bar~.panel{padding-top:32px}
+#summary{font-weight:650}
+@media(max-width:440px){
+  .group-bar{gap:0 16px}
+  #summary{width:100%}
+  #sync-state{font-size:13px}
+}
 footer,#bill div{justify-content:space-between}
 .split,.stays{display:grid;grid-template-columns:1fr 1fr;gap:30px}
 #availability{margin-top:24px}
@@ -130,7 +136,6 @@ footer,#bill div{justify-content:space-between}
 .actions{padding:22px 0;border-bottom:1px solid var(--line);gap:24px}
 .split{grid-template-columns:1.35fr 1fr;gap:8%;margin:40px 0 14px}
 .split p{color:var(--dull);margin-bottom:16px}
-#roster li div span{display:block;color:var(--dull);font-size:14px}
 .stay-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px}
 .stay-tools a{color:var(--orange);font-weight:650}
 .stay-tools label{display:flex;align-items:center;gap:10px}
@@ -166,7 +171,7 @@ legend{padding:0;margin:0 0 15px;font-size:21px}
 #roster{margin:30px 0 40px}
 #roster ul{display:grid;grid-template-columns:1fr 1fr;gap:0 42px;padding:0}
 #roster li{display:flex;align-items:center;gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
-#roster li div{margin-right:auto}
+#roster li>strong{margin-right:auto}
 #roster .responses{margin-bottom:34px}
 #roster .responses ul{grid-template-columns:1fr}
 #roster .responses li{display:grid;grid-template-columns:auto minmax(165px,26%) 125px 1fr auto}
@@ -197,11 +202,10 @@ dialog h3{font-size:22px;letter-spacing:-.02em;margin:22px 0 6px}
 dialog p{margin:12px 0;font-size:15px}
 dialog .button{width:100%}
 #publish .button,#results{display:flex;width:100%;margin-top:16px}
-#legacy p{color:var(--dull);font-size:14px}
+#publish p{color:var(--dull);font-size:14px}
 #confirmation:empty{display:none}
-#draft-info,#confirmation,#access-status{color:var(--orange)}
+#draft-info,#confirmation{color:var(--orange)}
 #preview{background:#f5eacf;padding:14px;font-weight:600}
-#verify{margin-top:16px}
 #viewer{max-width:max-content;width:auto;padding:8px;background:#fff9ea;border-radius:4px}
 #viewer .dismiss{background:var(--paper);border-radius:50%}
 #viewer img{max-width:86vw;max-height:75dvh;object-fit:contain}
@@ -223,6 +227,9 @@ dialog .button{width:100%}
 .attendance input:hover+span{background:#eddfbf}
 .attendance input:checked+span{background:var(--fir);color:var(--paper);border-color:var(--fir)}
 .rsvp-picks{margin-top:22px}
+#date-estimate{margin:6px 0;line-height:1.35}
+#date-estimate strong{display:block;font-size:17px}
+#date-estimate span{display:block;text-wrap:balance;color:var(--dull);font-size:14px;margin-top:3px}
 .rsvp-picks.declined{display:block;max-width:600px}
 .rsvp-submit{margin-top:8px}
 #draft-info{font-size:14px}
@@ -306,15 +313,13 @@ dialog .button{width:100%}
   #clock{gap:10px}
   .attendance span{font-size:13px}
 }
-#motion{display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--line);border-radius:50%}
-#motion:hover{background:#f6e6c9}
 @keyframes float-photo{
   0%,100%{transform:translate(-2%,-4%) rotate(-2.5deg)}
   45%{transform:translate(2%,4%) rotate(2.5deg)}
   75%{transform:translate(1%,-1%) rotate(.5deg)}
 }
 .snapshot,.print{animation:float-photo var(--period,9s) ease-in-out var(--start,-2s) infinite}
-.paused :is(.print,.snapshot,.cloud),:is(.print,.snapshot):is(:hover,:focus-visible),
+:is(.print,.snapshot):is(:hover,:focus-visible),
 body:has(dialog[open]) :is(.print,.snapshot,.cloud){animation-play-state:paused}
 .print{
   --size:clamp(94px,9.1vw,168px);
@@ -398,6 +403,5 @@ body:has(dialog[open]) :is(.print,.snapshot,.cloud){animation-play-state:paused}
   #message-form .button{font-size:14px;padding-inline:12px}
 }
 @media(prefers-reduced-motion:reduce){
-  #motion{display:none}
   :root{scroll-behavior:auto}*{transition:none!important;animation:none!important}
 }

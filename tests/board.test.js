@@ -1,52 +1,100 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {randomBytes} from 'node:crypto'
-import {latest} from '../sync.js'
-import {readBoard,submitReply,mergeEntries} from '../board.js'
+import {readBoard,submitReply,latestReplies,mergeEntries} from '../board.js'
 import {receiver} from './receiver-fixture.js'
 
 const endpoint='https://example.invalid/exec'
-async function setup(t){
-  const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt'])
-  const group={key,names:['Test guest'],proof:randomBytes(32).toString('base64url')}
-  const server=receiver(group.proof)
-  const entry={kind:'picks',id:crypto.randomUUID(),name:'Test guest',days:[30,31],rsvp:'yes',note:'A private message',budget:'ok'}
+function setup(t){
+  const server=receiver()
+  const entry={kind:'picks',id:crypto.randomUUID(),person:1,days:[30,31],rsvp:'yes',note:'Hi!',budget:'ok'}
   t.mock.method(globalThis,'fetch',async(url,init)=>{
     assert.equal(url,endpoint)
     assert.equal(init.credentials,'omit')
     if(init.method!=='POST')return Response.json(server.read())
-    assert.ok(!init.body.includes(entry.name) && !init.body.includes(entry.note))
+    assert.ok(!init.body.includes('proof'))
     return Response.json(server.write(init.body))
   })
-  return {group,server,entry}
+  return {server,entry}
 }
-test('server acknowledges an encrypted reply and retries do not duplicate it',async t=>{
-  const {group,server,entry}=await setup(t)
-  const receipt=await submitReply(endpoint,group,entry)
-  await submitReply(endpoint,group,entry)
+test('public RSVPs and messages survive a second read and retries are idempotent',async t=>{
+  const {server,entry}=setup(t)
+  const receipt=await submitReply(endpoint,entry)
+  assert.deepEqual(await submitReply(endpoint,entry),receipt)
   assert.equal(server.read().rows.length,1)
-  assert(!JSON.stringify(server.read()).includes(group.proof))
-  assert.deepEqual(await readBoard(endpoint,group),[receipt])
-  const comment={id:crypto.randomUUID(),kind:'note',name:entry.name,note:'Another reply'}
-  await submitReply(endpoint,group,comment)
-  const update={...entry,id:crypto.randomUUID(),days:[10]}
-  await submitReply(endpoint,group,update)
-  const feed=await readBoard(endpoint,group)
-  assert.equal(feed.length,3)
-  assert.equal(latest(mergeEntries(feed,[receipt])).length,1)
-  assert.equal(feed.find(e=>e.id===comment.id).note,comment.note)
+  assert.deepEqual((await readBoard(endpoint)).entries,receipt.entries)
+  const comment={id:crypto.randomUUID(),kind:'note',person:17,note:'Another reply'}
+  await submitReply(endpoint,comment)
+  const update={...entry,id:crypto.randomUUID(),days:[10],rsvp:'maybe',note:'',budget:'lower'}
+  await submitReply(endpoint,update)
+  const {entries,totals}=await readBoard(endpoint)
+  assert.equal(entries.length,3)
+  const replies=latestReplies(mergeEntries(entries,receipt.entries))
+  assert.equal(replies.length,1)
+  assert.equal(replies[0].name,'Kevin')
+  assert.equal(replies[0].rsvp,'maybe')
+  assert.deepEqual(replies[0].days,[10])
+  assert.deepEqual(totals,{ok:0,lower:1,unsure:0})
+  assert.equal(entries.filter(e=>e.note).length,2)
+  assert.equal(entries.find(e=>e.id===comment.id).name,'Tony')
+  assert.equal(entries.find(e=>e.id===comment.id).note,comment.note)
 })
-test('invalid invite proofs are refused and test writes leave the board untouched',async t=>{
-  const {group,server,entry}=await setup(t)
-  assert.equal(server.write('{}').error,'denied')
+test('the public API exposes only aggregate budget feedback and preserves it across date edits',async t=>{
+  const {server,entry}=setup(t)
+  await submitReply(endpoint,entry)
+  await submitReply(endpoint,{...entry,id:crypto.randomUUID(),days:[31],budget:null})
+  assert.deepEqual(server.read().totals,{ok:1,lower:0,unsure:0})
+  assert.ok(server.read().rows.every(row=>!Object.hasOwn(row,'budget')))
+  await submitReply(endpoint,{...entry,id:crypto.randomUUID(),rsvp:'no'})
+  const {entries,totals}=await readBoard(endpoint)
+  assert.deepEqual(entries[0].days,[])
+  assert.deepEqual(totals,{ok:0,lower:0,unsure:0})
+})
+test('server rejects invalid public input and ignores unknown fields',async t=>{
+  const {server,entry}=setup(t)
+  for(const change of [{person:18},{person:-1},{person:'1'},{id:'abc'},{kind:'admin'},
+    {note:'a'.repeat(401)},{kind:'note',note:'  '},{days:[0,0]},{days:[62]},{days:[-1]},
+    {days:['1']},{rsvp:'bogus'},{rsvp:['yes']},{budget:'other'}]){
+    await assert.rejects(submitReply(endpoint,{...entry,...change}))
+  }
   assert.equal(server.write('oops').error,'invalid')
-  await assert.rejects(submitReply(endpoint,{...group,proof:'A'.repeat(43)},entry))
-  await submitReply(endpoint,group,entry,true)
-  assert.deepEqual(server.read().rows,[])
+  assert.equal(server.read().rows.length,0)
+  server.write(JSON.stringify({...entry,name:'Fake',data:'extra',proof:'extra',time:23}))
+  const row=server.read().rows[0]
+  assert(!row.name && !row.data && !row.proof && row.time!==23)
 })
-test('a broken response cannot be mistaken for a saved reply',async t=>{
-  const {group,entry}=await setup(t)
+test('a probe is never publicly stored and a bad receipt is rejected',async t=>{
+  const {server,entry}=setup(t)
+  await submitReply(endpoint,entry,true)
+  assert.deepEqual(server.read().rows,[])
   globalThis.fetch.mock.mockImplementation(async()=>Response.json({saved:crypto.randomUUID(),time:Date.now()}))
-  await assert.rejects(submitReply(endpoint,group,entry))
-  await assert.rejects(readBoard(endpoint,group))
+  await assert.rejects(submitReply(endpoint,entry))
+  await assert.rejects(readBoard(endpoint))
+})
+test('public migration preserves the original encrypted reply, ID, and timestamp',t=>{
+  const {entry}=setup(t)
+  const proof=randomBytes(32).toString('base64url')
+  const old={id:entry.id,time:1234,data:randomBytes(128).toString('base64url'),attendance:{person:1,rsvp:'yes'}}
+  const server=receiver(proof,[old])
+  assert.equal(server.write(JSON.stringify(entry)).error,'denied')
+  assert.equal(server.write(JSON.stringify({...entry,data:old.data,proof:'wrong'})).error,'denied')
+  assert.deepEqual(server.read().rows,[old])
+  const receipt=server.write(JSON.stringify({...entry,data:old.data,proof}))
+  assert.equal(receipt.time,old.time)
+  assert.equal(server.read().rows.length,1)
+  const saved=server.read().rows[0]
+  assert.equal(saved.data,old.data)
+  assert.deepEqual(saved.days,entry.days)
+  assert.equal(saved.note,entry.note)
+  assert.equal(saved.proof,undefined)
+  assert.equal(server.write(JSON.stringify({...entry,days:[]})).time,old.time)
+  assert.deepEqual(server.read().rows[0],saved)
+})
+test('a burst of public submissions is bounded and existing receipts still work',t=>{
+  const {server,entry}=setup(t)
+  const submit=i=>server.write(JSON.stringify({...entry,id:i===0?entry.id:crypto.randomUUID()}))
+  for(let i=0;i<30;i++)assert.ok(submit(i).saved)
+  assert.equal(submit(30).error,'busy')
+  assert.equal(submit(0).saved,entry.id)
+  assert.equal(server.read().rows.length,30)
 })

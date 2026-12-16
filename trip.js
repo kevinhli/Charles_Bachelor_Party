@@ -5,8 +5,11 @@ export const config = {
   start: '2027-07-28T16:00:00-06:00',
   confirmed: false,
 }
-// In the same order as the private roster. Only the wedding party appears publicly.
-export const lineup = ['Charlie','Kevin','Galen','Jeremy','JJ','Marty','Nico','RJ']
+// These positions identify saved replies. Append new guests without reordering.
+export const lineup = [
+  'Charlie','Kevin','Galen','Jeremy','JJ','Marty','Nico','RJ',
+  'Brent','Brian','Geoff','Jake','Luke','Mark','Matt D.','Matt N.','Nick','Tony',
+]
 export const places = [
   {
     id:'gallatin', town:'Gallatin Gateway', state:'Montana', house:'Montana Escape', sleeps:12, beds:7, rooms:5,

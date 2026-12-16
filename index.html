@@ -6,14 +6,14 @@
   <meta name="theme-color" content="#fff6e7">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Charles Blyth’s Bachelor Party · Summer 2027</title>
   <meta name="description" content="A summer trip for Charlie. Share your available dates, compare six mountain homes, and plan the trip together.">
   <link rel="icon" href="assets/mark.svg">
   <link rel="preload" as="image" href="assets/range.svg">
   <link rel="preload" as="font" href="assets/fonts/fraunces.woff2" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css">
-  <script type="module" src="app.js"></script>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script type="module" src="app.js?v=3"></script>
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -57,7 +57,7 @@
   </section>
   <noscript>This planner needs JavaScript to show the dates and share responses.</noscript>
   <div class="stage">
-    <div class="group-bar" hidden>
+    <div class="group-bar">
       <span id="summary"></span><a class="text" href="#crew">View RSVPs</a><button class="text" id="refresh">Refresh</button>
       <span id="sync-state" role="status"></span>
     </div>
@@ -87,7 +87,8 @@
         <div class="rsvp-picks">
           <div id="options">
             <div class="control"><label for="cost-answer">Budget</label><a href="#budget">Check costs</a></div>
-            <select id="cost-answer"><option value="">No preference</option></select>
+            <div id="date-estimate"><strong></strong><span></span></div>
+            <select id="cost-answer" aria-describedby="date-estimate"><option value="">No preference</option></select>
           </div>
           <label>Group message (optional)<textarea rows="2" maxlength="400"></textarea></label>
         </div>
@@ -125,7 +126,7 @@
           <div class="estimate">
             <h3>Your estimate</h3><dl id="bill" aria-live="polite"></dl>
           </div>
-          <p>Only your feedback goes to the group.</p>
+          <p>The group sees feedback totals.</p>
         </div>
       </div>
       <fieldset><legend>How does Charlie’s estimate sound?</legend><div id="feedback"></div></fieldset>
@@ -140,7 +141,7 @@
     <section id="messages" class="panel" hidden aria-labelledby="message-heading">
       <div class="section-heading">
         <div><h2 id="message-heading">Messages</h2>
-        <p>Visible to everyone with the group invite.</p></div>
+        <p>Messages are public.</p></div>
       </div>
       <div class="split">
         <form id="message-form">
@@ -153,10 +154,6 @@
     </section>
     <footer>
       <a class="brand" href="#home"><img src="assets/mark.svg" width="46" height="26" alt="">Blyth ’27</a>
-      <button id="motion" aria-label="Pause motion" title="Pause motion">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg>
-      </button>
-      <button class="text" id="invite">Open invite</button>
       <a href="#home">Back to top ↑</a>
     </footer>
   </div>
@@ -165,26 +162,11 @@
   <button class="dismiss" aria-label="Close"><svg><use href="#close"/></svg></button>
   <h2></h2><div id="preview"></div>
   <div id="publish">
-    <button class="button" id="post" hidden></button>
-    <button class="button" id="unlock-reply" hidden>Open group invite to submit</button>
-    <div id="legacy" hidden>
-      <a class="button" id="github" target="_blank" rel="noreferrer">Post with GitHub ↗</a>
-      <p>Press <b>Create</b> on GitHub to share with the group. Your username is public. Your reply is encrypted.</p>
-      <button class="text" id="verify">Check if posted</button>
-    </div>
+    <p>Anyone can see your name, RSVP, dates and messages.</p>
+    <button class="button" id="post"></button>
   </div>
   <button class="button" id="results" hidden></button>
   <p id="confirmation" role="status"></p>
-</dialog>
-<dialog id="access">
-  <button class="dismiss" aria-label="Close"><svg><use href="#close"/></svg></button>
-  <h2>Group invite</h2><p id="access-description"></p>
-  <form id="access-form">
-    <label>Private invite link<input required type="text" autocomplete="off" placeholder="Paste the full link from Kevin"></label>
-    <label class="remember"><input type="checkbox" id="remember"> Remember invite on this device</label>
-    <button class="button">Open invite</button>
-  </form>
-  <p id="access-status" role="status"></p>
 </dialog>
 <dialog id="viewer">
   <button class="dismiss" aria-label="Close"><svg><use href="#close"/></svg></button>

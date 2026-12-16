@@ -1,43 +1,68 @@
-import {pack,unpack} from './sync.js'
+import {lineup,statuses,dates,budgets} from './trip.js?v=3'
 
-// Plain text avoids a CORS preflight. Apps Script redirects the JSON response
-// to script.googleusercontent.com. Never put proof or the invite in the URL.
-export async function submitReply(endpoint,group,entry,probe=false){
-  const data=await pack(group.key,entry)
-  const body=JSON.stringify({id:entry.id,data,proof:group.proof,probe})
+const options={credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'}
+function totalsOf(data){
+  if(!Object.keys(budgets).every(k=>Number.isInteger(data.totals?.[k]) && data.totals[k]>=0 && data.totals[k]<=lineup.length)){
+    throw Error('Invalid totals')
+  }
+  return data.totals
+}
+
+// A plain-text request lets the browser follow the Apps Script redirect.
+export async function submitReply(endpoint,entry,probe=false){
   const res=await fetch(endpoint,{
-    method:'POST',credentials:'omit',referrerPolicy:'no-referrer',
-    body,signal:AbortSignal.timeout(25000)
+    ...options,method:'POST',body:JSON.stringify({...entry,probe}),signal:AbortSignal.timeout(25000)
   })
   if(!res.ok)throw Error('Unable to submit')
   const receipt=await res.json()
   if(receipt.saved!==entry.id || !Number.isSafeInteger(receipt.time))throw Error('No receipt')
-  return {...entry,created:new Date(receipt.time).toISOString()}
+  const board=parseBoard(receipt)
+  if(!probe && !board.entries.some(item=>item.id===entry.id))throw Error('Missing submission')
+  return board
 }
 
-export async function readBoard(endpoint,group){
-  const res=await fetch(endpoint,{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)})
+export function publicEntry(row){
+  const {id,time,person,kind,note,rsvp,days}=row
+  if(typeof id!=='string' || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id) ||
+    !Number.isSafeInteger(time) || !Number.isInteger(person) || !lineup[person] ||
+    typeof note!=='string'||note.length>400)throw Error('Invalid message')
+  const entry={id,created:new Date(time).toISOString(),person,name:lineup[person],kind,note:note.trim()}
+  if(kind==='note' && entry.note)return entry
+  if(kind!=='picks' || typeof rsvp!=='string' || !Object.hasOwn(statuses,rsvp) ||
+    !Array.isArray(days) || days.length>dates.length || new Set(days).size!==days.length ||
+    !days.every(d=>Number.isInteger(d)&&d>=0&&d<dates.length))throw Error('Invalid RSVP')
+  return {...entry,rsvp,days:rsvp==='no'?[]:days}
+}
+
+export async function readBoard(endpoint){
+  const res=await fetch(endpoint,{...options,signal:AbortSignal.timeout(20000)})
   if(!res.ok)throw Error('Unable to load')
-  const data=await res.json()
-  if(data.version!==1 || !Array.isArray(data.rows))throw Error('Invalid response')
+  return parseBoard(await res.json())
+}
+
+function parseBoard(data){
+  if(data.version!==2 || !Array.isArray(data.rows))throw Error('Invalid response')
   const entries=[]
   for(const row of data.rows){
-    try{
-      const entry=await unpack(group,row.data)
-      if(entry.id===row.id && Number.isSafeInteger(row.time)){
-        entries.push({...entry,created:new Date(row.time).toISOString()})
-      }
-    }catch{ /* Never show unauthenticated replies. */ }
+    try{entries.push(publicEntry(row))}catch{ /* Skip malformed or unmigrated replies. */ }
   }
   if(data.rows.length && !entries.length)throw Error('No readable replies')
-  return entries
+  return {entries:mergeEntries(entries),totals:totalsOf(data)}
 }
 
-// Keep the first occurrence of a retry, and order by the server receipt time.
+// A retry has the same ID. Sort by receipt time so the latest RSVP always wins.
 export function mergeEntries(...sources){
   const rows=new Map()
   for(const entries of sources){
     for(const e of entries)if(!rows.has(e.id))rows.set(e.id,e)
   }
   return [...rows.values()].sort((a,b)=>b.created.localeCompare(a.created))
+}
+
+export function latestReplies(entries){
+  const people=new Map()
+  for(const e of entries){
+    if(e.kind==='picks' && !people.has(e.person))people.set(e.person,e)
+  }
+  return [...people.values()]
 }

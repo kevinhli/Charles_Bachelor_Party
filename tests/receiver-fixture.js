@@ -3,8 +3,8 @@ import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import vm from 'node:vm'
 
-export function receiver(testProof){
-  const db=new Map()
+export function receiver(testProof,oldRows=[]){
+  const db=new Map(oldRows.map(row=>['reply:'+row.id,JSON.stringify(row)]))
   const properties={
     getProperties:()=>Object.fromEntries(db),
     getProperty:k=>db.get(k),

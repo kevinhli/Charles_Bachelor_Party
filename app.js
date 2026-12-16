@@ -1,33 +1,32 @@
-import {config,lineup,places,photos,dates,range,longDay,target,months,toggleDays,summarize,costs,statuses,budgets} from './trip.js'
-import {unlock,pack,unpack,publishURL,readLegacyEntries,latest,readReply} from './sync.js'
-import {submitReply,readBoard,mergeEntries} from './board.js'
+import {config,lineup,places,photos,dates,range,longDay,target,months,toggleDays,summarize,costs,statuses,budgets} from './trip.js?v=3'
+import {submitReply,readBoard,latestReplies} from './board.js?v=3'
 
 const $ = s=>document.querySelector(s)
 const all = s=>[...document.querySelectorAll(s)]
-const plural = (n,word)=>n+' '+word+(n===1?'':'s')
 const photo = i=>'assets/photos/'+photos[i][0]+'.webp'
 const setText = (selector,txt)=>{ $(selector).textContent=txt }
-const base = location.origin+location.pathname
-const params = new URLSearchParams(location.hash.slice(1))
-const pendingInvite=params.get('invite')
-const incoming=params.get('deliver')
-const forwardedReply=params.get('reply')
-if(pendingInvite || incoming || forwardedReply) history.replaceState(null,'',location.pathname)
-function read(k,store='localStorage'){
-  try{return window[store].getItem('blyth27-'+k)}catch{return null}
+// Ignore and immediately strip secrets from old bookmarks.
+function stripOldLink(){
+  if(/^#(invite|reply|deliver)=/.test(location.hash)) history.replaceState(null,'',location.pathname)
 }
-function save(k,v,store='localStorage'){
-  try{window[store].setItem('blyth27-'+k,v);return true}catch{return false}
+stripOldLink()
+for(const storage of ['sessionStorage','localStorage']){
+  try{window[storage].removeItem('blyth27-invite')}catch{}
+}
+function read(k){
+  try{return localStorage.getItem('blyth27-'+k)}catch{return null}
+}
+function save(k,v){
+  try{localStorage.setItem('blyth27-'+k,v);return true}catch{return false}
 }
 const blank = ()=>({days:[],rsvp:'',budget:'',person:-1,note:'',message:''})
 let draft=blank(), stored=true
 try{Object.assign(draft,JSON.parse(read('draft')))}catch{ /* Start fresh */ }
 delete draft.place // Ignore a destination left in a draft from an older version.
-const names=()=>group?.names??lineup
-let group, secret, entries=[], replies=[], pending, checking=false, loaded=false
+let totals={}, entries=[], replies=[], pending, checking=false, loaded=false
 let current='dates', photoIndex=0
-let sending=false,legacyEntries=null,lastRefresh=0,boardRevision=0
-const own=()=>replies.find(e=>e.name===names()[draft.person])
+let sending=false,lastRefresh=0,boardRevision=0
+const own=()=>replies.find(e=>e.person===draft.person)
 const dirty=()=>draft.days.length||draft.budget||draft.note||draft.rsvp
 function persist(){
   stored=save('draft',JSON.stringify(draft))
@@ -35,14 +34,14 @@ function persist(){
 }
 function matchesPosted(saved){
   return saved && saved.rsvp===draft.rsvp && !draft.note &&
-    (draft.rsvp==='no'||(saved.budget===draft.budget &&
+    (draft.rsvp==='no'||(!draft.budgetChanged &&
       summarize(saved.days)===summarize(draft.days)))
 }
 function status(){
   const saved=own()
   setText('#draft-info',!stored?'Storage blocked. Keep this tab open.':matchesPosted(saved)?'✓ RSVP shared with the group':dirty()?'Draft saved in this browser · Not shared yet':'')
   setText('#submit-rsvp span',saved?'Review updated RSVP':'Review RSVP')
-  $('#resume').hidden=!pending||pending.forwarded||pending.index!==draft.person||pending.kind!=='picks'
+  $('#resume').hidden=!pending||pending.person!==draft.person||pending.kind!=='picks'
 }
 function clock(){
   const time=Math.max(0,Math.floor((Date.parse(config.start)-Date.now())/1000))
@@ -72,8 +71,8 @@ function go(id){
   show(id)
 }
 window.addEventListener('popstate',()=>{
-  if(/^#(invite|reply)=/.test(location.hash))location.reload()
-  else show(location.hash.slice(1)||'home')
+  stripOldLink()
+  show(location.hash.slice(1)||'home')
 })
 window.addEventListener('scroll',()=>{
   const scrolled=scrollY>$('.landscape').offsetHeight*.65
@@ -90,19 +89,6 @@ function gallery(i){
 }
 function tile(i){
   return `<button type="button" data-photo="${i}"><img loading="lazy" src="${photo(i)}" alt="${photos[i][1]}"></button>`
-}
-function setMotion(paused){
-  document.body.classList.toggle('paused',paused)
-  const control=$('#motion')
-  control.title=paused?'Resume motion':'Pause motion'
-  control.setAttribute('aria-label',control.title)
-  control.querySelector('path').setAttribute('d',paused?'M6 4v16l13-8z':'M8 5v14m8-14v14')
-}
-setMotion(read('motion')==='paused')
-$('#motion').onclick=()=>{
-  const paused=!document.body.classList.contains('paused')
-  setMotion(paused)
-  save('motion',paused?'paused':'playing')
 }
 let touchX
 $('#viewer img').addEventListener('touchstart',e=>{touchX=e.changedTouches[0].clientX},{passive:true})
@@ -240,35 +226,38 @@ function calculate(){
   const [people,home,cars,rate,flight]=values
   showCapacity(people)
   const {group,share,total}=costs(...values)
+  const [,minFlight,maxFlight]=controls[4]
+  setText('#date-estimate strong',usd(Math.round(share+minFlight))+'–'+usd(Math.round(share+maxFlight))+' per person')
+  setText('#date-estimate span',usd(share)+' each for '+people+' people + '+usd(minFlight)+'–'+usd(maxFlight)+' flight')
   $('#bill').innerHTML=[['House',home],['Vehicles',cars*rate],['Groceries & drinks',1000],['Shared by '+people,group],['Your share',share],['Your flight',flight],['Per person',total]].map(([label,value])=>`<div><dt>${label}</dt><dd>${usd(value)}</dd></div>`).join('')
 }
 $('#calculator').oninput=calculate
 calculate()
 $('#feedback').innerHTML=Object.entries(budgets).map(([v,label])=>`<button class="line" value="${v}">${label}</button>`).join('')
 for(const [key,label] of Object.entries(budgets))$('#cost-answer').add(new Option(label,key))
-$('#cost-answer').onchange=e=>{draft.budget=e.target.value;persist();feedback()}
+$('#cost-answer').onchange=e=>{draft.budget=e.target.value;draft.budgetChanged=true;persist();feedback()}
 function feedback(){
   $('#cost-answer').value=draft.budget
   all('#feedback button').forEach(b=>b.setAttribute('aria-pressed',b.value===draft.budget))
-  setText('#feedback-count',replies.length?'Group feedback · '+Object.entries(budgets).map(([k,v])=>v+' ('+replies.filter(r=>r.budget===k).length+')').join(' · '):'')
+  setText('#feedback-count',replies.length?'Group feedback · '+Object.entries(budgets).map(([k,v])=>v+' ('+totals[k]+')').join(' · '):'')
 }
 all('#feedback button').forEach(b=>b.onclick=()=>{
   if(draft.rsvp==='no'){draft.rsvp='';updateFields();updateDates()}
+  draft.budgetChanged=true
   draft.budget=draft.budget===b.value?'':b.value
   persist();feedback()
 })
 
 function crew(){
-  const roles=['Groom','Best man','Brother of the groom','Brother of the groom']
   const expanded=$('#roster details')?.open
   const received=[], waiting=[], later=[]
-  names().forEach((name,i)=>{
-    const reply=replies.find(r=>r.name===name)
-    const answer=reply && {yes:'Going',maybe:'Maybe',no:'Can’t make it'}[reply.rsvp]
+  lineup.forEach((name,i)=>{
+    const reply=replies.find(r=>r.person===i)
+    const answer=reply && {yes:'Accepted',maybe:'Maybe',no:'Declined'}[reply.rsvp]
     const availability=reply && reply.rsvp!=='no' ? summarize(reply.days)||'Dates undecided' : ''
     const row=`<li>
       ${i===0?tile(3):'<span class="initial" aria-hidden="true">'+name[0]+'</span>'}
-      <div><strong>${name}</strong><span>${roles[i]||(i<8?'Groomsman':'Friend')}</span></div>
+      <strong>${name}</strong>
       ${reply?`<span class="answer ${reply.rsvp}">${answer}</span>`:''}
       ${availability?`<span class="free-days"><svg aria-hidden="true"><use href="#calendar"/></svg>${availability}</span>`:''}
       <button data-person="${i}" class="text" aria-label="${reply?'Edit RSVP for':'RSVP as'} ${name}">${reply?'Edit':'RSVP'}</button>
@@ -285,9 +274,7 @@ function crew(){
     sections.push(list(waiting))
   }
   if(later.length)sections.push(`<details ${expanded?'open':''}><summary>Additional invitees (${later.length})</summary>${list(later)}</details>`)
-  if(!group)sections.unshift('<button class="text" id="roster-invite">Open invite to see RSVPs &amp; dates</button>')
   $('#roster').innerHTML=sections.join('')
-  if(!group)$('#roster-invite').onclick=access
 }
 function messages(){
   const thread=$('#thread')
@@ -301,25 +288,29 @@ function messages(){
     p.textContent=entry.note
     post.append(name,when,p);thread.append(post)
   }
-  if(!thread.childElementCount)thread.textContent=!group?'Open your invite to read the thread.':loaded?'No messages yet.':'Messages haven’t loaded yet.'
+  if(!thread.childElementCount)thread.textContent=loaded?'No messages yet.':'Messages haven’t loaded yet.'
 }
 function render(){
   updateDates();feedback();crew();messages();status()
-  if(group){
-    $('.group-bar').hidden=false
-    setText('#summary',loaded?replies.filter(e=>e.rsvp==='yes').length+' in · '+replies.filter(e=>e.rsvp==='maybe').length+' maybe · '+replies.filter(e=>e.rsvp==='no').length+' out':'Group RSVPs')
-  }
+  const count=value=>replies.filter(reply=>reply.rsvp===value).length
+  setText('#summary',loaded?count('yes')+' accepted · '+count('maybe')+' maybe · '+count('no')+' declined':'Group RSVPs')
 }
 function updateFields(){
   all('.names').forEach(el=>{
     el.replaceChildren(new Option('Choose your name',''))
-    names().forEach((name,i)=>el.add(new Option(name,String(i))))
-    el.value=names()[draft.person]?String(draft.person):''
+    lineup.forEach((name,i)=>el.add(new Option(name,String(i))))
+    el.value=lineup[draft.person]?String(draft.person):''
   })
   all('[name=attend]').forEach(input=>input.checked=draft.rsvp===input.value)
   $('#rsvp-form textarea').value=draft.note
   $('#message-form textarea').value=draft.message
-  setText('#invite',group?'Group invite':'Open invite')
+}
+function loadSelection(){
+  const previous=own()
+  if(previous && !dirty()){
+    draft.days=[...previous.days]
+    draft.rsvp=previous.rsvp
+  }
 }
 function switchName(index){
   if(draft.person===index){
@@ -332,10 +323,7 @@ function switchName(index){
     draft=blank()
   }
   draft.person=index
-  const previous=own()
-  if(previous && !dirty()){
-    for(const k of ['days','rsvp','budget'])draft[k]=previous[k]
-  }
+  loadSelection()
   updateFields();persist();render()
   return true
 }
@@ -346,54 +334,6 @@ all('[name=attend]').forEach(input=>input.onchange=()=>{
 })
 $('#rsvp-form textarea').oninput=e=>{draft.note=e.target.value;persist()}
 $('#message-form textarea').oninput=e=>{draft.message=e.target.value;persist()}
-function access(){
-  setText('#access-description',group?'Only share this link with the crew.':'Paste the full link from Kevin to see group responses.')
-  setText('#access-status','')
-  const input=$('#access-form input')
-  input.readOnly=!!group
-  input.value=group?base+'#invite='+secret:''
-  $('#remember').checked=!!read('invite')
-  setText('#access-form button',group?'Copy invite link':'Open invite')
-  $('#access').showModal()
-}
-$('#invite').onclick=access
-$('#remember').onchange=e=>{
-  if(group)save('invite',e.target.checked?secret:'')
-}
-async function copy(text,target,success){
-  try{
-    await navigator.clipboard.writeText(text)
-    setText(target,success)
-  }catch{
-    const box=document.createElement('textarea')
-    box.value=text;box.readOnly=true
-    setText(target,'Copy this link manually.')
-    $(target).appendChild(box);box.select()
-  }
-}
-async function connect(key){
-  group=await unlock(key)
-  legacyEntries=null
-  secret=key
-  save('invite',key,'sessionStorage')
-  if(draft.name && draft.person<0)draft.person=names().indexOf(draft.name)
-  delete draft.name
-  updateFields();render()
-  await refresh()
-}
-$('#access-form').onsubmit=async e=>{
-  e.preventDefault()
-  if(group)return copy(base+'#invite='+secret,'#access-status','Invite copied.')
-  try{
-    const s=$('#access-form input').value.trim()
-    const key=new URLSearchParams(s.split('#').pop()).get('invite')||s
-    setText('#access-status','Opening invite…')
-    await connect(key)
-    if($('#remember').checked)save('invite',key)
-    $('#access').close()
-    if(pending && $('#send').open)await review(pending)
-  }catch{setText('#access-status','Check the link and try again.')}
-}
 function checkPosted(){
   if(!pending || !entries.some(e=>e.id===pending.id))return false
   const picks=pending.kind==='picks'
@@ -404,7 +344,8 @@ function checkPosted(){
   result.textContent=picks?'View the crew':'View messages'
   result.dataset.section=picks?'crew':'messages'
   result.hidden=false
-  if(!pending.forwarded && pending.index===draft.person){
+  if(pending.person===draft.person){
+    if(picks)draft.budgetChanged=false
     const field=picks?'note':'message'
     if(draft[field].trim()===pending.note)draft[field]=''
     persist();updateFields()
@@ -413,73 +354,63 @@ function checkPosted(){
   status()
   return true
 }
-function displayEntries(next){
+function displayEntries(next,counts){
+  totals=counts
   const changed=!loaded || next.length!==entries.length || next.some((item,i)=>item.id!==entries[i].id)
   entries=next
   boardRevision++
-  replies=latest(entries)
+  replies=latestReplies(entries)
   loaded=true
-  if(changed)render()
+  if(changed){
+    loadSelection()
+    updateFields()
+    render()
+  }
   checkPosted()
 }
 async function refresh(silent=false){
-  if(!group||checking||sending)return
+  if(sending || checking)return
   checking=true
   const revision=boardRevision
   $('#refresh').disabled=true
   if(!silent)setText('#sync-state','Refreshing…')
   try{
-    if(config.receiver){
-      const [current,legacy]=await Promise.all([
-        readBoard(config.receiver,group),
-        legacyEntries??readLegacyEntries(group).catch(()=>null)
-      ])
-      legacyEntries=legacy
-      // A submission can finish while a refresh is still in flight.
-      displayEntries(mergeEntries(current,legacy||[],revision===boardRevision?[]:entries))
-    }else{
-      displayEntries(await readLegacyEntries(group))
-    }
+    const board=await readBoard(config.receiver)
+    // Discard a response that was fetched before a submission finished.
+    if(revision!==boardRevision)return
+    displayEntries(board.entries,board.totals)
     lastRefresh=Date.now()
     setText('#sync-state','')
-    if(!config.receiver && pending && $('#send').open)setText('#confirmation','No post yet. Press Create on GitHub, then check again.')
   }catch{
-    setText('#sync-state',loaded?'Offline · Showing last results':'Couldn’t load replies. Tap Refresh to retry.')
+    if(revision===boardRevision)setText('#sync-state',loaded?'Offline · Showing last results':'Couldn’t load replies. Tap Refresh to retry.')
   }finally{
     checking=false
     $('#refresh').disabled=false
   }
 }
 $('#refresh').onclick=()=>refresh()
-$('#verify').onclick=()=>refresh()
-$('#unlock-reply').onclick=access
 $('#resume').onclick=()=>review(pending)
-if(config.receiver){
-  const autoRefresh=()=>{
-    if(!document.hidden && Date.now()-lastRefresh>15000)refresh(true)
-  }
-  document.addEventListener('visibilitychange',autoRefresh)
-  setInterval(autoRefresh,60000)
-}else{
-  window.addEventListener('focus',()=>{if(pending && $('#send').open)refresh()})
+const autoRefresh=()=>{
+  if(!document.hidden && Date.now()-lastRefresh>15000)refresh(true)
 }
+document.addEventListener('visibilitychange',autoRefresh)
+setInterval(autoRefresh,60000)
 $('#post').onclick=async()=>{
-  if(sending||!pending||!group||!config.receiver)return
-  const {index,forwarded,...payload}=pending
-  const entry={...payload,name:names()[index]}
+  if(sending||!pending)return
   sending=true
   $('#post').disabled=true
   $('#send .dismiss').disabled=true
   setText('#confirmation','Saving…')
   try{
-    const receipt=await submitReply(config.receiver,group,entry)
-    displayEntries(mergeEntries([receipt],entries))
+    const receipt=await submitReply(config.receiver,pending)
+    displayEntries(receipt.entries,receipt.totals)
     setText('#sync-state','')
   }catch{
     // A connection can drop after storage. Read back the same ID before offering retry.
     try{
-      const current=await readBoard(config.receiver,group)
-      displayEntries(mergeEntries(current,entries))
+      const board=await readBoard(config.receiver)
+      displayEntries(board.entries,board.totals)
+      setText('#sync-state','')
     }catch{ /* Keep the draft and the same submission ID. */ }
     if(pending)setText('#confirmation','Couldn’t confirm the save. Your draft is here. Tap submit to retry.')
   }finally{
@@ -490,8 +421,8 @@ $('#post').onclick=async()=>{
 }
 $('#send').oncancel=e=>{if(sending)e.preventDefault()}
 function preview(entry){
-  const {index,kind,note,days,rsvp,budget}=entry
-  const parts=[names()[index]||'Guest '+(index+1)]
+  const {person,kind,note,days,rsvp,budget}=entry
+  const parts=[lineup[person]]
   if(kind==='picks'){
     parts.push(statuses[rsvp])
     if(rsvp!=='no')parts.push(summarize(days)||'Dates undecided',budgets[budget])
@@ -499,41 +430,33 @@ function preview(entry){
   parts.push(note)
   setText('#preview',parts.filter(Boolean).join('\n'))
 }
-async function review(entry){
-  const {index,forwarded,...payload}=entry
+function review(entry){
   pending=entry
   status()
   const picks=entry.kind==='picks'
-  setText('#send h2',forwarded?'Review reply':picks?'Your RSVP':'Your message')
+  setText('#send h2',picks?'Your RSVP':'Your message')
   preview(entry)
   $('#results').hidden=true
   $('#publish').hidden=false
-  $('#unlock-reply').hidden=!!group
-  $('#post').hidden=!group||!config.receiver
   setText('#post',picks?'Submit RSVP':'Post message')
-  $('#legacy').hidden=!group||!!config.receiver
-  $('#github').removeAttribute('href')
-  if(group && !config.receiver){
-    $('#github').href=publishURL(await pack(group.key,{...payload,name:names()[index]}))
-  }
   setText('#confirmation','')
   checkPosted()
   if(!$('#send').open)$('#send').showModal()
 }
-async function submit(event){
+function submit(event){
   event.preventDefault()
   const picks=event.target.id==='rsvp-form'
   const note=(picks?draft.note:draft.message).trim()
   if(!picks && !note){$('#message-form textarea').value='';$('#message-form textarea').reportValidity();return}
-  if(!names()[draft.person])return
-  const entry={index:draft.person,note,kind:picks?'picks':'note'}
+  if(!lineup[draft.person])return
+  const entry={person:draft.person,note,kind:picks?'picks':'note'}
   if(picks){
     const fields=draft.rsvp==='no'?blank():draft
-    Object.assign(entry,{rsvp:draft.rsvp,days:fields.days,budget:fields.budget})
+    Object.assign(entry,{rsvp:draft.rsvp,days:fields.days,budget:fields.budgetChanged?fields.budget:(fields.budget||null)})
   }
-  const same=pending && !pending.forwarded && Object.keys(entry).every(k=>JSON.stringify(pending[k])===JSON.stringify(entry[k]))
+  const same=pending && Object.keys(entry).every(k=>JSON.stringify(pending[k])===JSON.stringify(entry[k]))
   entry.id=same?pending.id:crypto.randomUUID()
-  await review(entry)
+  review(entry)
 }
 $('#message-form').onsubmit=submit
 $('#rsvp-form').onsubmit=submit
@@ -541,15 +464,4 @@ render()
 updateFields()
 const id=location.hash.slice(1)
 show(id||'dates',!!id)
-const key=pendingInvite || read('invite','sessionStorage') || read('invite')
-try{
-  if(key)await connect(key)
-  if(forwardedReply)await review({...await readReply(forwardedReply),forwarded:true})
-  else if(group && incoming){
-    const entry=await unpack(group,incoming)
-    await review({...entry,index:names().indexOf(entry.name),forwarded:true})
-  }
-}catch{
-  access()
-  setText('#access-status',forwardedReply||incoming?'Incomplete reply link. Ask for a new copy.':'Invalid invite. Ask Kevin for the full link.')
-}
+refresh()
