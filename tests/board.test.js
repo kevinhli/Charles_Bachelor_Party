@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {randomBytes} from 'node:crypto'
-import {readBoard,submitReply,latestReplies,mergeEntries} from '../board.js'
+import {readBoard,submitReply,latestReplies,mergeEntries,syncSelection} from '../board.js'
 import {receiver} from './receiver-fixture.js'
 
 const endpoint='https://example.invalid/exec'
@@ -97,4 +97,35 @@ test('a burst of public submissions is bounded and existing receipts still work'
   assert.equal(submit(30).error,'busy')
   assert.equal(submit(0).saved,entry.id)
   assert.equal(server.read().rows.length,30)
+})
+
+test('the latest RSVP updates a selected name and keeps unsent messages intact',()=>{
+  const old={id:'old',person:4,kind:'picks',days:[5],rsvp:'yes'}
+  const next={...old,id:'new',rsvp:'maybe',days:[30,31]}
+  const other={...old,id:'other',person:1}
+  const draft={person:4,rsvp:'',days:[],budget:'',message:'Hi',note:'Try hiking'}
+  const saved=syncSelection(draft,[old])
+  assert.equal(saved.savedId,old.id)
+  const updated=syncSelection(saved,[other,next,old])
+  assert.equal(updated.rsvp,'maybe')
+  assert.deepEqual(updated.days,[30,31])
+  assert.equal(updated.note,draft.note)
+  assert.equal(updated.message,draft.message)
+  assert.equal(updated.savedId,next.id)
+  const editing={...saved,days:[10,11]}
+  assert.equal(syncSelection(editing,[next,old]),editing)
+  const legacy={...saved,savedId:undefined,budget:'lower',budgetChanged:true}
+  const synced=syncSelection(legacy,[next,old])
+  assert.equal(synced.rsvp,'maybe')
+  assert.equal(synced.budget,'lower')
+})
+
+test('each name has one RSVP and one active budget answer after repeated edits',async t=>{
+  const {entry}=setup(t)
+  for(const budget of ['ok','lower','unsure']){
+    const {entries,totals}=await submitReply(endpoint,{...entry,id:crypto.randomUUID(),budget})
+    assert.equal(latestReplies(entries).length,1)
+    assert.equal(totals[budget],1)
+    assert.equal(Object.values(totals).reduce((a,b)=>a+b),1)
+  }
 })

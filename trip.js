@@ -122,4 +122,4 @@ export const costs = (people,home,cars,rate,flight) => {
   return {group,share:group/people,total:group/people+flight}
 }
 export const statuses = {yes:'Count me in',maybe:'Maybe',no:'Can’t make it'}
-export const budgets = {ok:'Works for me',lower:'Prefer a lower cost',unsure:'Need more details'}
+export const budgets = {ok:'Works for me',lower:'Too Expensive',unsure:'No Preference'}

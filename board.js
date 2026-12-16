@@ -1,4 +1,4 @@
-import {lineup,statuses,dates,budgets} from './trip.js?v=3'
+import {lineup,statuses,dates,budgets} from './trip.js?v=4'
 
 const options={credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'}
 function totalsOf(data){
@@ -65,4 +65,22 @@ export function latestReplies(entries){
     if(e.kind==='picks' && !people.has(e.person))people.set(e.person,e)
   }
   return [...people.values()]
+}
+
+export function sameAvailability(draft,saved){
+  if(!saved || saved.rsvp!==draft.rsvp)return false
+  return saved.rsvp==='no'||(saved.days.length===draft.days.length &&
+    saved.days.every((day,i)=>day===draft.days[i]))
+}
+
+// Follow changes from other devices unless the guest has unsent edits.
+// Earlier drafts had no savedId, so match them to a past response by value.
+export function syncSelection(draft,entries){
+  const history=entries.filter(e=>e.kind==='picks' && e.person===draft.person)
+  const latest=history[0]
+  if(!latest || latest.id===draft.savedId)return draft
+  const base=history.find(e=>draft.savedId?e.id===draft.savedId:sameAvailability(draft,e))
+  if((draft.rsvp || draft.days.length) && !sameAvailability(draft,base))return draft
+  return {...draft,savedId:latest.id,rsvp:latest.rsvp,days:[...latest.days],
+    budget:draft.budgetChanged || base===latest?draft.budget:''}
 }

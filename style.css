@@ -103,7 +103,7 @@ h1 span:after{transform:scaleX(-1)}
 .stage{max-width:1180px;margin:auto;padding:0 38px;scroll-margin-top:var(--header)}
 .panel{position:relative;padding:38px 0 28px}
 .panel>p{font-size:18px;color:var(--dull)}
-.group-bar,.actions,.rsvp-submit,footer,#bill div,#feedback{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.group-bar,.actions,.rsvp-submit,#bill div,#feedback{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .group-bar{border-bottom:1px solid var(--line);padding:10px 0;font-size:14px;gap:12px}
 #sync-state{color:var(--orange)}
 #sync-state:empty,.stage:has(#crew:not([hidden])) .group-bar a{display:none}
@@ -114,7 +114,7 @@ h1 span:after{transform:scaleX(-1)}
   #summary{width:100%}
   #sync-state{font-size:13px}
 }
-footer,#bill div{justify-content:space-between}
+#bill div{justify-content:space-between}
 .split,.stays{display:grid;grid-template-columns:1fr 1fr;gap:30px}
 #availability{margin-top:24px}
 #availability-heading{font-size:clamp(22px,2vw,27px)}
@@ -191,8 +191,6 @@ legend{padding:0;margin:0 0 15px;font-size:21px}
 #thread article{padding:18px 0;border-top:1px solid var(--line)}
 #thread time{color:var(--dull);font-size:14px;margin-left:12px}
 #thread p,#preview{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px}
-footer{border-top:1px solid var(--line);padding:26px 0}
-footer .brand{font-size:20px;margin-right:auto}
 dialog{max-width:min(92vw,510px);width:100%;max-height:90dvh;border:none;border-radius:10px;background:var(--paper);color:var(--ink);padding:30px;overscroll-behavior:contain}
 body:has(dialog[open]){overflow:hidden}
 dialog::backdrop{background:#0c211bc2}
@@ -227,6 +225,8 @@ dialog .button{width:100%}
 .attendance input:hover+span{background:#eddfbf}
 .attendance input:checked+span{background:var(--fir);color:var(--paper);border-color:var(--fir)}
 .rsvp-picks{margin-top:22px}
+#cost-answer{margin:10px 0 16px}
+#cost-answer span{padding:4px}
 #date-estimate{margin:6px 0;line-height:1.35}
 #date-estimate strong{display:block;font-size:17px}
 #date-estimate span{display:block;text-wrap:balance;color:var(--dull);font-size:14px;margin-top:3px}
@@ -312,6 +312,7 @@ dialog .button{width:100%}
   .grid button{min-height:39px}
   #clock{gap:10px}
   .attendance span{font-size:13px}
+  #cost-answer span{padding-inline:1px}
 }
 @keyframes float-photo{
   0%,100%{transform:translate(-2%,-4%) rotate(-2.5deg)}
@@ -374,7 +375,7 @@ body:has(dialog[open]) :is(.print,.snapshot,.cloud){animation-play-state:paused}
   .print.wide-only{display:none}
   .section-heading .print{position:relative;inset:auto;margin:0 10px}
   #options,#budget>fieldset,#message-form,.stays article{position:relative}
-  #options{padding-left:124px;min-height:140px}
+  .budget-heading{padding-left:124px;min-height:140px}
   #options .print.west{inset:0 auto auto 5px}
   #budget>fieldset{padding-left:128px;min-height:118px}
   #budget>fieldset .print{inset:0 auto auto 7px;rotate:-6deg}
@@ -391,12 +392,11 @@ body:has(dialog[open]) :is(.print,.snapshot,.cloud){animation-play-state:paused}
   .section-heading .print{margin:0 4px}
   .print.stamp{padding:6px}
   .print.arch,.print.patch{padding:4px}
-  #options{padding-left:calc(18vw + 18px);min-height:max(100px,22vw)}
+  .budget-heading{padding-left:calc(18vw + 18px);min-height:max(100px,22vw)}
   #options .print.west{left:2px}
   #budget>fieldset{padding-left:0}
   #budget>fieldset legend{max-width:70%;min-height:clamp(76px,22vw,105px);margin:0 0 10px;display:flex;align-items:center}
   #budget>fieldset .print{inset:auto 8px calc(100% + 12px) auto;width:min(19vw,98px)}
-  footer{gap:12px}
 }
 @media(max-width:374px){
   .group-bar{font-size:13px;gap:8px}

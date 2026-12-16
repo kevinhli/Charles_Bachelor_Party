@@ -12,8 +12,8 @@
   <link rel="icon" href="assets/mark.svg">
   <link rel="preload" as="image" href="assets/range.svg">
   <link rel="preload" as="font" href="assets/fonts/fraunces.woff2" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=3">
-  <script type="module" src="app.js?v=3"></script>
+  <link rel="stylesheet" href="style.css?v=4">
+  <script type="module" src="app.js?v=4"></script>
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -86,9 +86,11 @@
         </section>
         <div class="rsvp-picks">
           <div id="options">
-            <div class="control"><label for="cost-answer">Budget</label><a href="#budget">Check costs</a></div>
-            <div id="date-estimate"><strong></strong><span></span></div>
-            <select id="cost-answer" aria-describedby="date-estimate"><option value="">No preference</option></select>
+            <div class="budget-heading">
+              <div class="control"><strong id="budget-label">Budget</strong><a href="#budget">Check costs</a></div>
+              <div id="date-estimate"><strong></strong><span></span></div>
+            </div>
+            <div id="cost-answer" class="attendance" role="radiogroup" aria-labelledby="budget-label" aria-describedby="date-estimate"></div>
           </div>
           <label>Group message (optional)<textarea rows="2" maxlength="400"></textarea></label>
         </div>
@@ -152,10 +154,6 @@
         <div id="thread" aria-live="polite"></div>
       </div>
     </section>
-    <footer>
-      <a class="brand" href="#home"><img src="assets/mark.svg" width="46" height="26" alt="">Blyth ’27</a>
-      <a href="#home">Back to top ↑</a>
-    </footer>
   </div>
 </main>
 <dialog id="send">

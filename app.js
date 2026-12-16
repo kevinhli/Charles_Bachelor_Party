@@ -1,5 +1,5 @@
-import {config,lineup,places,photos,dates,range,longDay,target,months,toggleDays,summarize,costs,statuses,budgets} from './trip.js?v=3'
-import {submitReply,readBoard,latestReplies} from './board.js?v=3'
+import {config,lineup,places,photos,dates,range,longDay,target,months,toggleDays,summarize,costs,statuses,budgets} from './trip.js?v=4'
+import {submitReply,readBoard,latestReplies,sameAvailability,syncSelection} from './board.js?v=4'
 
 const $ = s=>document.querySelector(s)
 const all = s=>[...document.querySelectorAll(s)]
@@ -20,6 +20,7 @@ function save(k,v){
   try{localStorage.setItem('blyth27-'+k,v);return true}catch{return false}
 }
 const blank = ()=>({days:[],rsvp:'',budget:'',person:-1,note:'',message:''})
+const drafts=new Map()
 let draft=blank(), stored=true
 try{Object.assign(draft,JSON.parse(read('draft')))}catch{ /* Start fresh */ }
 delete draft.place // Ignore a destination left in a draft from an older version.
@@ -33,9 +34,7 @@ function persist(){
   status()
 }
 function matchesPosted(saved){
-  return saved && saved.rsvp===draft.rsvp && !draft.note &&
-    (draft.rsvp==='no'||(!draft.budgetChanged &&
-      summarize(saved.days)===summarize(draft.days)))
+  return sameAvailability(draft,saved) && !draft.note && (draft.rsvp==='no'||!draft.budgetChanged)
 }
 function status(){
   const saved=own()
@@ -234,19 +233,29 @@ function calculate(){
 $('#calculator').oninput=calculate
 calculate()
 $('#feedback').innerHTML=Object.entries(budgets).map(([v,label])=>`<button class="line" value="${v}">${label}</button>`).join('')
-for(const [key,label] of Object.entries(budgets))$('#cost-answer').add(new Option(label,key))
-$('#cost-answer').onchange=e=>{draft.budget=e.target.value;draft.budgetChanged=true;persist();feedback()}
-function feedback(){
-  $('#cost-answer').value=draft.budget
-  all('#feedback button').forEach(b=>b.setAttribute('aria-pressed',b.value===draft.budget))
-  setText('#feedback-count',replies.length?'Group feedback · '+Object.entries(budgets).map(([k,v])=>v+' ('+totals[k]+')').join(' · '):'')
+$('#cost-answer').innerHTML=Object.entries(budgets).map(([value,label])=>
+  `<label><input type="radio" name="budget" value="${value}"><span>${label}</span></label>`).join('')
+function budgetChoice(){
+  // The public board returns totals only. Preserve an existing answer on a date-only edit.
+  return draft.budget || (own()?null:'unsure')
 }
-all('#feedback button').forEach(b=>b.onclick=()=>{
+function feedback(){
+  const choice=budgetChoice()
+  all('#cost-answer input').forEach(el=>el.checked=el.value===choice)
+  all('#feedback button').forEach(b=>b.setAttribute('aria-pressed',b.value===choice))
+  // Earlier versions stored No Preference as an empty answer.
+  const attending=replies.filter(r=>r.rsvp!=='no').length
+  const counts={...totals,unsure:attending-totals.ok-totals.lower}
+  setText('#feedback-count',replies.length?'Group feedback · '+Object.entries(budgets).map(([k,v])=>v+' ('+counts[k]+')').join(' · '):'')
+}
+function chooseBudget(value){
   if(draft.rsvp==='no'){draft.rsvp='';updateFields();updateDates()}
   draft.budgetChanged=true
-  draft.budget=draft.budget===b.value?'':b.value
+  draft.budget=value
   persist();feedback()
-})
+}
+$('#cost-answer').onchange=e=>chooseBudget(e.target.value)
+all('#feedback button').forEach(b=>b.onclick=()=>chooseBudget(b.value))
 
 function crew(){
   const expanded=$('#roster details')?.open
@@ -273,7 +282,7 @@ function crew(){
     if(loaded)sections.push('<h3>Awaiting reply</h3>')
     sections.push(list(waiting))
   }
-  if(later.length)sections.push(`<details ${expanded?'open':''}><summary>Additional invitees (${later.length})</summary>${list(later)}</details>`)
+  if(later.length)sections.push(`<details ${expanded?'open':''}><summary>More guests (${later.length})</summary>${list(later)}</details>`)
   $('#roster').innerHTML=sections.join('')
 }
 function messages(){
@@ -305,25 +314,16 @@ function updateFields(){
   $('#rsvp-form textarea').value=draft.note
   $('#message-form textarea').value=draft.message
 }
-function loadSelection(){
-  const previous=own()
-  if(previous && !dirty()){
-    draft.days=[...previous.days]
-    draft.rsvp=previous.rsvp
-  }
-}
 function switchName(index){
-  if(draft.person===index){
-    if(!own() || dirty())return true
-  }else if(draft.person>=0){
-    if((draft.message || (dirty() && !matchesPosted(own()))) && !confirm('Switch names and clear this draft?')){
-      updateFields()
-      return false
+  if(draft.person!==index){
+    if(draft.person>=0){
+      drafts.set(draft.person,draft)
+      draft=drafts.get(index)??blank()
     }
-    draft=blank()
+    draft.person=index
+    pending=null
   }
-  draft.person=index
-  loadSelection()
+  draft=syncSelection(draft,entries)
   updateFields();persist();render()
   return true
 }
@@ -345,10 +345,15 @@ function checkPosted(){
   result.dataset.section=picks?'crew':'messages'
   result.hidden=false
   if(pending.person===draft.person){
-    if(picks)draft.budgetChanged=false
+    if(picks){
+      draft.savedId=pending.id
+      draft.budgetChanged=false
+      draft.budget=pending.budget||''
+      draft.days=[...pending.days]
+    }
     const field=picks?'note':'message'
     if(draft[field].trim()===pending.note)draft[field]=''
-    persist();updateFields()
+    persist();updateFields();feedback()
   }
   pending=null
   status()
@@ -362,8 +367,12 @@ function displayEntries(next,counts){
   replies=latestReplies(entries)
   loaded=true
   if(changed){
-    loadSelection()
-    updateFields()
+    const synced=syncSelection(draft,entries)
+    if(synced!==draft){
+      draft=synced
+      persist()
+      updateFields()
+    }
     render()
   }
   checkPosted()
@@ -389,7 +398,7 @@ async function refresh(silent=false){
   }
 }
 $('#refresh').onclick=()=>refresh()
-$('#resume').onclick=()=>review(pending)
+$('#resume').onclick=()=>$('#rsvp-form').requestSubmit()
 const autoRefresh=()=>{
   if(!document.hidden && Date.now()-lastRefresh>15000)refresh(true)
 }
@@ -438,7 +447,7 @@ function review(entry){
   preview(entry)
   $('#results').hidden=true
   $('#publish').hidden=false
-  setText('#post',picks?'Submit RSVP':'Post message')
+  setText('#post',picks?(own()?'Update RSVP':'Submit RSVP'):'Post message')
   setText('#confirmation','')
   checkPosted()
   if(!$('#send').open)$('#send').showModal()
@@ -451,8 +460,8 @@ function submit(event){
   if(!lineup[draft.person])return
   const entry={person:draft.person,note,kind:picks?'picks':'note'}
   if(picks){
-    const fields=draft.rsvp==='no'?blank():draft
-    Object.assign(entry,{rsvp:draft.rsvp,days:fields.days,budget:fields.budgetChanged?fields.budget:(fields.budget||null)})
+    const declined=draft.rsvp==='no'
+    Object.assign(entry,{rsvp:draft.rsvp,days:declined?[]:draft.days,budget:declined?'':budgetChoice()})
   }
   const same=pending && Object.keys(entry).every(k=>JSON.stringify(pending[k])===JSON.stringify(entry[k]))
   entry.id=same?pending.id:crypto.randomUUID()
