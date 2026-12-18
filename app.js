@@ -1,5 +1,5 @@
-import {config,lineup,relationships,controls,bounds,places,photos,dates,longDay,target,months,toggleDays,summarize,costs,statuses,budgets} from './trip.js?v=6'
-import {submitReply,readBoard,guestNotes,latestReplies,sameAvailability,syncSelection,matchesSubmission,maximumText} from './board.js?v=6'
+import {config,lineup,relationships,controls,bounds,places,photos,dates,longDay,target,months,toggleDays,summarize,costs,statuses,budgetOptions} from './trip.js?v=9'
+import {submitReply,readBoard,guestNotes,latestReplies,sameAvailability,syncSelection,matchesSubmission,maximumText} from './board.js?v=9'
 
 const $ = s=>document.querySelector(s)
 const all = s=>[...document.querySelectorAll(s)]
@@ -253,12 +253,12 @@ function calculate(){
 }
 $('#calculator').oninput=calculate
 calculate()
-$('#cost-answer').innerHTML=Object.entries(budgets).map(([value,label])=>
+$('#cost-answer').innerHTML=Object.entries(budgetOptions).map(([value,label])=>
   `<label><input type="radio" name="budget" value="${value}"><span>${label}</span></label>`).join('')
 function budgetChoice(){
-  // Pre-update feedback was collected for aggregate counts only.
-  if(draft.budgetChanged)return draft.budget
-  return own()?.spending?.choice || (own() && !draft.maximum?null:'unsure')
+  // A null choice preserves earlier private feedback during date-only edits.
+  const value=draft.budgetChanged?draft.budget:own()?.spending?.choice
+  return Object.hasOwn(budgetOptions,value)?value:null
 }
 function feedback(){
   const choice=budgetChoice()
@@ -267,6 +267,10 @@ function feedback(){
   $('#private-budget').hidden=!privateAnswer
   $('.maximum').hidden=privateAnswer
   $('#max-budget').disabled=privateAnswer || draft.rsvp==='no'
+  // A previously private answer blocks publishing a new maximum until explicitly changed.
+  const saved=own()
+  const needsChoice=saved && saved.rsvp!=='no' && !saved.spending && !choice && draft.maximum
+  $('#max-budget').setCustomValidity(needsChoice?'Choose a budget answer to share a new maximum.':'')
 }
 $('#cost-answer').onchange=e=>{
   draft.budgetChanged=true
@@ -281,7 +285,7 @@ $('#max-budget').oninput=e=>{
 
 function spendingSummary(spending){
   if(!spending || spending.choice==='lower')return ''
-  const answer=budgets[spending.choice]
+  const answer=budgetOptions[spending.choice]
   const maximum=spending.maxCents==null?'':usd(spending.maxCents/100)+' max'
   return [answer,maximum].filter(Boolean).join(' · ')
 }
@@ -329,7 +333,7 @@ function crew(){
     if(loaded)sections.push(`<h3>Awaiting reply <span>(${waiting.length})</span></h3>`)
     sections.push(list(waiting))
   }
-  if(later.length)sections.push(`<details ${expanded?'open':''}><summary>More guests (${later.length})</summary>${list(later)}</details>`)
+  if(later.length)sections.push(`<details ${expanded?'open':''}><summary>Potential guests (${later.length})</summary>${list(later)}</details>`)
   $('#roster').innerHTML=sections.join('')
   for(const [person,items] of notes){
     const row=$('#roster [data-guest="'+person+'"]')

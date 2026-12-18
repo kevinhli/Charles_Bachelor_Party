@@ -1,4 +1,4 @@
-import {lineup,statuses,dates,budgets} from './trip.js?v=6'
+import {lineup,statuses,dates,budgets} from './trip.js?v=9'
 
 const options={credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'}
 function totalsOf(data){

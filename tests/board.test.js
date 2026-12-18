@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {randomBytes} from 'node:crypto'
 import {readBoard,submitReply,latestReplies,mergeEntries,syncSelection,guestNotes} from '../board.js'
 import {receiver} from './receiver-fixture.js'
+import {budgetOptions} from '../trip.js'
 
 const endpoint='https://example.invalid/exec'
 function setup(t){
@@ -118,6 +119,18 @@ test('the latest RSVP updates a selected name and keeps unsent messages intact',
   const synced=syncSelection(legacy,[next,old])
   assert.equal(synced.rsvp,'maybe')
   assert.equal(synced.budget,'lower')
+})
+
+test('only two budget options are offered and an unanswered RSVP stays neutral',async t=>{
+  assert.deepEqual(budgetOptions,{ok:'Works for me',lower:'Too Expensive'})
+  const {entry}=setup(t)
+  const blank={...entry,budget:null,maxCents:null}
+  const initial=await submitReply(endpoint,blank)
+  assert.deepEqual(initial.totals,{ok:0,lower:0,unsure:0})
+  assert.equal(initial.entries[0].spending.choice,null)
+  const edited=await submitReply(endpoint,{...blank,id:crypto.randomUUID(),days:[27],maxCents:100000})
+  assert.deepEqual(edited.entries[0].spending,{choice:null,maxCents:100000})
+  assert.deepEqual(edited.totals,initial.totals)
 })
 
 test('each name has one RSVP and one active budget answer after repeated edits',async t=>{
