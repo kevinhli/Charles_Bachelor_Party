@@ -176,6 +176,9 @@ legend{padding:0;margin:0 0 15px;font-size:21px}
 .crew-budget{grid-column:4/5;font-size:15px}
 .crew-budget>span{color:var(--dull);font-size:13px;margin-right:4px;font-weight:650}
 #roster .responses{margin-bottom:34px}
+#roster h3 span{color:var(--dull);font-size:.8em;font-variant-numeric:tabular-nums}
+#roster .responses:has(h3:only-child){color:var(--dull);margin-bottom:20px}
+#roster details{margin-top:22px}
 #roster .responses ul{grid-template-columns:1fr}
 #roster .responses li{grid-template-columns:auto minmax(165px,26%) 125px minmax(0,1fr) auto}
 #roster .responses .text{grid-area:1/5}

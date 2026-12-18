@@ -288,30 +288,45 @@ function spendingSummary(spending){
 
 function crew(){
   const expanded=$('#roster details')?.open
-  const received=[], waiting=[], later=[]
+  const groups={
+    yes:{label:'Accepted',rows:[]},
+    maybe:{label:'Maybe',rows:[]},
+    no:{label:'Declined',rows:[]}
+  }
+  const waiting=[], later=[]
   const notes=guestNotes(entries)
   lineup.forEach((name,i)=>{
     const reply=replies.find(r=>r.person===i)
-    const answer=reply && {yes:'Accepted',maybe:'Maybe',no:'Declined'}[reply.rsvp]
+    const group=reply && groups[reply.rsvp]
     const availability=reply && reply.rsvp!=='no' ? summarize(reply.days)||'Dates undecided' : ''
     const budget=spendingSummary(reply?.spending)
     const row=`<li data-guest="${i}">
       ${i===0?tile(3):'<span class="initial" aria-hidden="true">'+name[0]+'</span>'}
       <div class="guest-name"><strong>${name}</strong><span>${relationships[i]}</span></div>
-      ${reply?`<span class="answer ${reply.rsvp}">${answer}</span>`:''}
+      ${reply?`<span class="answer ${reply.rsvp}">${group.label}</span>`:''}
       ${availability?`<span class="free-days"><svg aria-hidden="true"><use href="#calendar"/></svg>${availability}</span>`:''}
       ${budget?`<span class="crew-budget"><span>Budget</span> ${budget}</span>`:''}
       <button data-person="${i}" class="text" aria-label="${reply?'Edit RSVP for':'RSVP as'} ${name}">${reply?'Edit':'RSVP'}</button>
     </li>`
-    if(reply)received.push(row)
+    if(reply)group.rows.push(row)
     else if(i<8 || notes.has(i))waiting.push(row)
     else later.push(row)
   })
   const list=rows=>`<ul>${rows.join('')}</ul>`
   const sections=[]
-  if(received.length)sections.push(`<section class="responses"><h3>RSVPs &amp; availability</h3>${list(received)}</section>`)
+  const totals=[]
+  if(loaded){
+    for(const [key,{label,rows}] of Object.entries(groups)){
+      totals.push(`${rows.length} ${label.toLowerCase()}`)
+      sections.push(`<section class="responses" aria-labelledby="crew-${key}">
+        <h3 id="crew-${key}">${label} <span>(${rows.length})</span></h3>
+        ${rows.length?list(rows):''}
+      </section>`)
+    }
+  }
+  setText('#summary',loaded?totals.join(' · '):'Group RSVPs')
   if(waiting.length){
-    if(loaded)sections.push('<h3>Awaiting reply</h3>')
+    if(loaded)sections.push(`<h3>Awaiting reply <span>(${waiting.length})</span></h3>`)
     sections.push(list(waiting))
   }
   if(later.length)sections.push(`<details ${expanded?'open':''}><summary>More guests (${later.length})</summary>${list(later)}</details>`)
@@ -334,8 +349,6 @@ function crew(){
 }
 function render(){
   updateDates();feedback();crew();status()
-  const count=value=>replies.filter(reply=>reply.rsvp===value).length
-  setText('#summary',loaded?count('yes')+' accepted · '+count('maybe')+' maybe · '+count('no')+' declined':'Group RSVPs')
 }
 function updateFields(){
   all('.names').forEach(el=>{
