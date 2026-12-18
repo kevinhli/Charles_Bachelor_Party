@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {randomBytes} from 'node:crypto'
 import {readBoard,submitReply,latestReplies,mergeEntries,syncSelection,guestNotes} from '../board.js'
 import {receiver} from './receiver-fixture.js'
-import {budgetOptions} from '../trip.js'
+import {budgetOptions,statuses} from '../trip.js'
 
 const endpoint='https://example.invalid/exec'
 function setup(t){
@@ -26,20 +26,42 @@ test('public RSVPs and messages survive a second read and retries are idempotent
   assert.deepEqual((await readBoard(endpoint)).entries,receipt.entries)
   const comment={id:crypto.randomUUID(),kind:'note',person:17,note:'Another reply'}
   await submitReply(endpoint,comment)
-  const update={...entry,id:crypto.randomUUID(),days:[10],rsvp:'maybe',note:'',budget:'lower'}
+  const update={...entry,id:crypto.randomUUID(),days:[10],note:'',budget:'lower'}
   await submitReply(endpoint,update)
   const {entries,totals}=await readBoard(endpoint)
   assert.equal(entries.length,3)
   const replies=latestReplies(mergeEntries(entries,receipt.entries))
   assert.equal(replies.length,1)
   assert.equal(replies[0].name,'Kevin')
-  assert.equal(replies[0].rsvp,'maybe')
+  assert.equal(replies[0].rsvp,'yes')
   assert.deepEqual(replies[0].days,[10])
   assert.deepEqual(totals,{ok:0,lower:0,unsure:0})
   assert.equal(entries.filter(e=>e.note).length,2)
   assert.equal(entries.find(e=>e.id===comment.id).name,'Tony')
   assert.equal(entries.find(e=>e.id===comment.id).note,comment.note)
 })
+test('only yes and no can be submitted, and an older tentative reply needs a new choice',async t=>{
+  const {entry,server}=setup(t)
+  assert.deepEqual(statuses,{yes:'Count me in',no:'Can’t make it'})
+  await submitReply(endpoint,entry)
+  const old={...entry,id:crypto.randomUUID(),rsvp:'maybe',days:[27],note:'Still checking',maxCents:84000}
+  await assert.rejects(submitReply(endpoint,old),/attendance/)
+  assert.equal(server.read().rows.length,1)
+  // Simulate a guest who still has the previous page open.
+  assert.equal(server.write(JSON.stringify(old)).saved,old.id)
+  const {entries}=await readBoard(endpoint)
+  const [latest]=latestReplies(entries)
+  assert.equal(latest.rsvp,'')
+  assert.equal(guestNotes(entries).get(1)[0].note,old.note)
+  const form=syncSelection({person:1,rsvp:'',days:[]},entries)
+  assert.equal(form.rsvp,'')
+  assert.deepEqual(form.days,old.days)
+  assert.equal(form.maximum,'840')
+  const updated=await submitReply(endpoint,{...old,id:crypto.randomUUID(),rsvp:'no',note:''})
+  assert.equal(latestReplies(updated.entries)[0].rsvp,'no')
+  assert.equal(guestNotes(updated.entries).get(1)[0].note,old.note)
+})
+
 test('earlier budget responses remain aggregate-only across legacy date edits',async t=>{
   const {server,entry}=setup(t)
   await submitReply(endpoint,entry)
@@ -101,23 +123,23 @@ test('a burst of public submissions is bounded and existing receipts still work'
 })
 
 test('the latest RSVP updates a selected name and keeps unsent messages intact',()=>{
-  const old={id:'old',person:4,kind:'picks',days:[5],rsvp:'yes'}
-  const next={...old,id:'new',rsvp:'maybe',days:[30,31]}
+  const old={id:'old',person:4,kind:'picks',days:[],rsvp:'no'}
+  const next={...old,id:'new',rsvp:'yes',days:[30,31]}
   const other={...old,id:'other',person:1}
   const draft={person:4,rsvp:'',days:[],budget:'',message:'Hi',note:'Try hiking'}
   const saved=syncSelection(draft,[old])
   assert.equal(saved.savedId,old.id)
   const updated=syncSelection(saved,[other,next,old])
-  assert.equal(updated.rsvp,'maybe')
+  assert.equal(updated.rsvp,'yes')
   assert.deepEqual(updated.days,[30,31])
   assert.equal(updated.note,draft.note)
   assert.equal(updated.message,draft.message)
   assert.equal(updated.savedId,next.id)
-  const editing={...saved,days:[10,11]}
+  const editing={...saved,rsvp:'yes',days:[10,11]}
   assert.equal(syncSelection(editing,[next,old]),editing)
   const legacy={...saved,savedId:undefined,budget:'lower',budgetChanged:true}
   const synced=syncSelection(legacy,[next,old])
-  assert.equal(synced.rsvp,'maybe')
+  assert.equal(synced.rsvp,'yes')
   assert.equal(synced.budget,'lower')
 })
 
@@ -149,7 +171,7 @@ test('Crew keeps notes with the right person across edits and standalone message
   await submitReply(endpoint,entry)
   const send=(person,note)=>submitReply(endpoint,{kind:'note',person,note,id:crypto.randomUUID()})
   await send(1,'See you there!')
-  await submitReply(endpoint,{...entry,id:crypto.randomUUID(),note:'',days:[4],rsvp:'maybe'})
+  await submitReply(endpoint,{...entry,id:crypto.randomUUID(),note:'',days:[4]})
   await send(14,'Congrats, Charles!')
   const {entries,totals}=await readBoard(endpoint)
   const notes=guestNotes(entries)
@@ -158,7 +180,7 @@ test('Crew keeps notes with the right person across edits and standalone message
   assert.equal(notes.has(15),false)
   const replies=latestReplies(entries)
   assert.equal(replies.length,1)
-  assert.equal(replies[0].rsvp,'maybe')
+  assert.equal(replies[0].rsvp,'yes')
   assert.deepEqual(replies[0].days,[4])
   assert.deepEqual(totals,{ok:1,lower:0,unsure:0})
 })
@@ -203,13 +225,13 @@ test('invalid spending limits are rejected and a private choice cannot leak thro
 test('Too Expensive hides both current and earlier amounts, keeps attendance and never enters public counts',async t=>{
   const {entry,server}=setup(t)
   await submitReply(endpoint,{...entry,maxCents:135000})
-  const privateAnswer={...entry,id:crypto.randomUUID(),budget:'lower',maxCents:75000,rsvp:'maybe',days:[1,61]}
+  const privateAnswer={...entry,id:crypto.randomUUID(),budget:'lower',maxCents:75000,days:[1,61]}
   await submitReply(endpoint,privateAnswer)
   await submitReply(endpoint,privateAnswer)
   const result=await readBoard(endpoint)
   assert.equal(result.entries.length,2)
   const [current]=latestReplies(result.entries)
-  assert.equal(current.rsvp,'maybe')
+  assert.equal(current.rsvp,'yes')
   assert.deepEqual(current.days,[1,61])
   assert.deepEqual(result.totals,{ok:0,lower:0,unsure:0})
   assert(!server.read().rows.some(row=>'spending' in row || 'budget' in row || 'maxCents' in row))

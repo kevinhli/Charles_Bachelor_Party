@@ -1,4 +1,4 @@
-import {lineup,statuses,dates,budgets} from './trip.js?v=9'
+import {lineup,statuses,isStoredStatus,dates,budgets} from './trip.js?v=10'
 
 const options={credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'}
 function totalsOf(data){
@@ -10,6 +10,7 @@ function totalsOf(data){
 
 // A plain-text request lets the browser follow the Apps Script redirect.
 export async function submitReply(endpoint,entry,probe=false){
+  if(entry.kind==='picks' && !Object.hasOwn(statuses,entry.rsvp))throw Error('Choose an attendance option')
   const res=await fetch(endpoint,{
     ...options,method:'POST',body:JSON.stringify({...entry,probe}),signal:AbortSignal.timeout(25000)
   })
@@ -29,7 +30,7 @@ export function publicEntry(row){
     typeof note!=='string'||note.length>400)throw Error('Invalid message')
   const entry={id,created:new Date(time).toISOString(),person,name:lineup[person],kind,note:note.trim()}
   if(kind==='note' && entry.note)return entry
-  if(kind!=='picks' || typeof rsvp!=='string' || !Object.hasOwn(statuses,rsvp) ||
+  if(kind!=='picks' || typeof rsvp!=='string' || !isStoredStatus(rsvp) ||
     !Array.isArray(days) || days.length>dates.length || new Set(days).size!==days.length ||
     !days.every(d=>Number.isInteger(d)&&d>=0&&d<dates.length))throw Error('Invalid RSVP')
   if(row.spending && row.spending.choice!=='lower' && rsvp!=='no'){
@@ -38,7 +39,8 @@ export function publicEntry(row){
     if(maxCents!==null && (!Number.isSafeInteger(maxCents)||maxCents<0||maxCents>999999999))throw Error('Invalid maximum')
     entry.spending={choice,maxCents}
   }
-  return {...entry,rsvp,days:rsvp==='no'?[]:days}
+  // A tentative reply supersedes earlier choices but still needs a decision.
+  return {...entry,rsvp:rsvp==='maybe'?'':rsvp,days:rsvp==='no'?[]:days}
 }
 
 export async function readBoard(endpoint){

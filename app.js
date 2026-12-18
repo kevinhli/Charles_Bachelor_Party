@@ -1,5 +1,5 @@
-import {config,lineup,relationships,controls,bounds,places,photos,dates,longDay,target,months,toggleDays,summarize,costs,statuses,budgetOptions} from './trip.js?v=9'
-import {submitReply,readBoard,guestNotes,latestReplies,sameAvailability,syncSelection,matchesSubmission,maximumText} from './board.js?v=9'
+import {config,lineup,relationships,controls,bounds,places,photos,dates,longDay,target,months,toggleDays,summarize,costs,statuses,budgetOptions} from './trip.js?v=10'
+import {submitReply,readBoard,guestNotes,latestReplies,sameAvailability,syncSelection,matchesSubmission,maximumText} from './board.js?v=10'
 
 const $ = s=>document.querySelector(s)
 const all = s=>[...document.querySelectorAll(s)]
@@ -24,6 +24,7 @@ const drafts=new Map()
 let draft=blank(), stored=true
 try{Object.assign(draft,JSON.parse(read('draft')))}catch{ /* Start fresh */ }
 delete draft.place
+if(!Object.hasOwn(statuses,draft.rsvp))draft.rsvp=''
 // Bring an unfinished note over from the former standalone form.
 if(!draft.note && draft.message){
   draft.note=draft.message
@@ -48,10 +49,11 @@ function noteOnly(){
 }
 function status(){
   const saved=own()
+  const answered=saved?.rsvp
   const postingNote=noteOnly()
   all('[name=attend]').forEach(input=>input.required=!postingNote)
-  setText('#draft-info',!stored?'Storage blocked. Keep this tab open.':matchesPosted(saved) && !draft.note?'✓ RSVP shared with the group':dirty()?'Draft saved in this browser · Not shared yet':'')
-  setText('#submit-rsvp span',postingNote?'Review message':saved?'Review updated RSVP':'Review RSVP')
+  setText('#draft-info',!stored?'Storage blocked. Keep this tab open.':answered && matchesPosted(saved) && !draft.note?'✓ RSVP shared with the group':dirty()?'Draft saved in this browser · Not shared yet':'')
+  setText('#submit-rsvp span',postingNote?'Review message':answered?'Review updated RSVP':'Review RSVP')
   $('#resume').hidden=!pending||pending.person!==draft.person||pending.kind!=='picks'
 }
 const lastDay=dates[target+4]
@@ -294,13 +296,13 @@ function crew(){
   const expanded=$('#roster details')?.open
   const groups={
     yes:{label:'Accepted',rows:[]},
-    maybe:{label:'Maybe',rows:[]},
     no:{label:'Declined',rows:[]}
   }
   const waiting=[], later=[]
   const notes=guestNotes(entries)
   lineup.forEach((name,i)=>{
-    const reply=replies.find(r=>r.person===i)
+    const saved=replies.find(r=>r.person===i)
+    const reply=saved?.rsvp?saved:null
     const group=reply && groups[reply.rsvp]
     const availability=reply && reply.rsvp!=='no' ? summarize(reply.days)||'Dates undecided' : ''
     const budget=spendingSummary(reply?.spending)
@@ -313,7 +315,7 @@ function crew(){
       <button data-person="${i}" class="text" aria-label="${reply?'Edit RSVP for':'RSVP as'} ${name}">${reply?'Edit':'RSVP'}</button>
     </li>`
     if(reply)group.rows.push(row)
-    else if(i<8 || notes.has(i))waiting.push(row)
+    else if(saved || i<8 || notes.has(i))waiting.push(row)
     else later.push(row)
   })
   const list=rows=>`<ul>${rows.join('')}</ul>`
@@ -504,7 +506,7 @@ function review(entry){
   preview(entry)
   $('#results').hidden=true
   $('#publish').hidden=false
-  setText('#post',picks?(own()?'Update RSVP':'Submit RSVP'):'Post message')
+  setText('#post',picks?(own()?.rsvp?'Update RSVP':'Submit RSVP'):'Post message')
   setText('#confirmation','')
   checkPosted()
   if(!$('#send').open)$('#send').showModal()

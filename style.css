@@ -184,7 +184,6 @@ legend{padding:0;margin:0 0 15px;font-size:21px}
 #roster .responses .text{grid-area:1/5}
 #roster .answer{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
 .answer:before{content:'';width:9px;height:9px;border-radius:50%;background:#367052;flex:none}
-.answer.maybe:before{background:#ce8316}
 .answer.no:before{background:var(--orange)}
 .free-days{display:flex;align-items:baseline;gap:9px;font-size:15px}
 .free-days svg{width:17px;height:17px;align-self:flex-start;margin-top:3px;color:var(--dull)}

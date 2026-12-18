@@ -133,7 +133,9 @@ export const controls=[
 ]
 // Sharing with more people lowers the individual cost. All other sliders increase it.
 export const bounds=[1,2].map(side=>costs(...controls.map((control,i)=>control[i===0?3-side:side])))
-export const statuses = {yes:'Count me in',maybe:'Maybe',no:'Can’t make it'}
+export const statuses = {yes:'Count me in',no:'Can’t make it'}
+// Keep earlier replies readable without offering the retired option.
+export const isStoredStatus = value => value==='maybe' || Object.hasOwn(statuses,value)
 export const budgetOptions = {ok:'Works for me',lower:'Too Expensive'}
 // Older replies and backups can still contain the retired choice.
 export const budgets = {...budgetOptions,unsure:'No Preference'}

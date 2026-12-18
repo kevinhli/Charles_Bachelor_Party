@@ -1,4 +1,4 @@
-import {config,statuses,budgets} from './trip.js'
+import {config,isStoredStatus,budgets} from './trip.js'
 import {roster} from './roster.js'
 
 const b64 = bytes => btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
@@ -40,7 +40,7 @@ export async function unpack(group,encoded) {
     if(!note.trim()) throw Error('Empty message')
     return {kind,name,id,note}
   }
-  if(!Object.hasOwn(statuses,rsvp) || (budget!=='' && !Object.hasOwn(budgets,budget)) ||
+  if(!isStoredStatus(rsvp) || (budget!=='' && !Object.hasOwn(budgets,budget)) ||
     !Array.isArray(days) || days.length>62 ||
     !days.every(d=>Number.isInteger(d)&&d>=0&&d<62) || new Set(days).size!==days.length) throw Error('Bad response')
   return {kind,name,id,rsvp,days:rsvp==='no'?[]:days,budget,note}
