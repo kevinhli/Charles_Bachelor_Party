@@ -12,8 +12,8 @@
   <link rel="icon" href="assets/mark.svg">
   <link rel="preload" as="image" href="assets/range.svg">
   <link rel="preload" as="font" href="assets/fonts/fraunces.woff2" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=6">
-  <script type="module" src="app.js?v=6"></script>
+  <link rel="stylesheet" href="style.css?v=7">
+  <script type="module" src="app.js?v=7"></script>
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -50,7 +50,7 @@
     <div class="countdown">
       <div class="departure">
         <svg><use href="#car"/></svg>
-        <div><strong id="clock-label">Trip countdown</strong><span id="trip-date"></span></div>
+        <div><strong id="clock-label">Tentative trip countdown</strong><span id="trip-date"></span></div>
       </div>
       <div id="clock" role="timer" aria-labelledby="clock-label"></div>
     </div>
@@ -93,13 +93,13 @@
             <div id="cost-answer" class="attendance" role="radiogroup" aria-labelledby="budget-label" aria-describedby="date-estimate"></div>
             <p id="private-budget" role="status" hidden>Please message Charles separately. Your budget answer won’t appear on The Crew.</p>
             <div class="maximum">
-              <label for="max-budget">Preferred maximum per person <span>(optional)</span></label>
-              <div class="dollars"><span aria-hidden="true">$</span><input type="number" id="max-budget" inputmode="decimal" min="0" step="0.01" max="9999999.99" placeholder="Including flights" aria-describedby="max-info"><span>USD</span></div>
+              <label for="max-budget">Preferred total maximum <span>(including flights)</span></label>
+              <div class="dollars"><span aria-hidden="true">$</span><input type="number" id="max-budget" inputmode="decimal" min="0" step="0.01" max="9999999.99" placeholder="Optional" aria-describedby="max-info"><span>USD</span></div>
               <small id="max-info">Your answer and maximum will appear on The Crew.</small>
             </div>
           </div>
           <div class="charles-note">
-            <label for="charles-note">Message for Charles <span>(optional)</span></label>
+            <label for="charles-note">Message for Charles and the Crew <span>(put your worst)</span></label>
             <textarea id="charles-note" rows="3" maxlength="400" aria-describedby="note-visibility"></textarea>
             <small id="note-visibility">Posted publicly under your name on The Crew.</small>
           </div>

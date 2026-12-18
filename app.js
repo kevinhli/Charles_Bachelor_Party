@@ -1,4 +1,4 @@
-import {config,lineup,relationships,controls,bounds,places,photos,dates,range,longDay,target,months,toggleDays,summarize,costs,statuses,budgets} from './trip.js?v=6'
+import {config,lineup,relationships,controls,bounds,places,photos,dates,longDay,target,months,toggleDays,summarize,costs,statuses,budgets} from './trip.js?v=6'
 import {submitReply,readBoard,guestNotes,latestReplies,sameAvailability,syncSelection,matchesSubmission,maximumText} from './board.js?v=6'
 
 const $ = s=>document.querySelector(s)
@@ -54,10 +54,12 @@ function status(){
   setText('#submit-rsvp span',postingNote?'Review message':saved?'Review updated RSVP':'Review RSVP')
   $('#resume').hidden=!pending||pending.person!==draft.person||pending.kind!=='picks'
 }
+const lastDay=dates[target+4]
+setText('#trip-date',longDay(dates[target])+' – '+longDay(lastDay)+', '+lastDay.getUTCFullYear())
+if(config.confirmed) setText('#clock-label','Trip countdown')
 function clock(){
   const time=Math.max(0,Math.floor((Date.parse(config.start)-Date.now())/1000))
   const parts=[Math.floor(time/86400),Math.floor(time/3600)%24,Math.floor(time/60)%60,time%60]
-  setText('#trip-date',range(target,target+4)+', 2027'+(config.confirmed?'':' · Tentative'))
   if(!time) setText('#clock-label',config.confirmed?'Departure day has arrived':'The tentative date has passed')
   $('#clock').innerHTML=parts.map((x,i)=>`<div><b>${String(x).padStart(2,'0')}</b>${['Days','Hours','Mins','Secs'][i]}</div>`).join('<i>:</i>')
 }
@@ -481,7 +483,7 @@ function review(entry){
   pending=entry
   status()
   const picks=entry.kind==='picks'
-  setText('#send h2',picks?'Your RSVP':'Message for Charles')
+  setText('#send h2',picks?'Your RSVP':'Message for Charles and the Crew')
   preview(entry)
   $('#results').hidden=true
   $('#publish').hidden=false
