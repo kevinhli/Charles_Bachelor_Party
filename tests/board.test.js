@@ -34,12 +34,12 @@ test('public RSVPs and messages survive a second read and retries are idempotent
   assert.equal(replies[0].name,'Kevin')
   assert.equal(replies[0].rsvp,'maybe')
   assert.deepEqual(replies[0].days,[10])
-  assert.deepEqual(totals,{ok:0,lower:1,unsure:0})
+  assert.deepEqual(totals,{ok:0,lower:0,unsure:0})
   assert.equal(entries.filter(e=>e.note).length,2)
   assert.equal(entries.find(e=>e.id===comment.id).name,'Tony')
   assert.equal(entries.find(e=>e.id===comment.id).note,comment.note)
 })
-test('the public API exposes only aggregate budget feedback and preserves it across date edits',async t=>{
+test('earlier budget responses remain aggregate-only across legacy date edits',async t=>{
   const {server,entry}=setup(t)
   await submitReply(endpoint,entry)
   await submitReply(endpoint,{...entry,id:crypto.randomUUID(),days:[31],budget:null})
@@ -125,8 +125,9 @@ test('each name has one RSVP and one active budget answer after repeated edits',
   for(const budget of ['ok','lower','unsure']){
     const {entries,totals}=await submitReply(endpoint,{...entry,id:crypto.randomUUID(),budget})
     assert.equal(latestReplies(entries).length,1)
-    assert.equal(totals[budget],1)
-    assert.equal(Object.values(totals).reduce((a,b)=>a+b),1)
+    const expected=budget==='lower'?0:1
+    assert.equal(totals[budget],expected)
+    assert.equal(Object.values(totals).reduce((a,b)=>a+b),expected)
   }
 })
 
@@ -147,4 +148,60 @@ test('Crew keeps notes with the right person across edits and standalone message
   assert.equal(replies[0].rsvp,'maybe')
   assert.deepEqual(replies[0].days,[4])
   assert.deepEqual(totals,{ok:1,lower:0,unsure:0})
+})
+
+test('named budget feedback and maximum survive edits, messages, refreshes and retries',async t=>{
+  const {entry}=setup(t)
+  const first={...entry,maxCents:124999}
+  await submitReply(endpoint,first)
+  await submitReply(endpoint,first)
+  const restored=(await readBoard(endpoint)).entries
+  assert.equal(restored.length,1)
+  assert.deepEqual(restored[0].spending,{choice:'ok',maxCents:124999})
+  const form=syncSelection({person:1,days:[],rsvp:''},restored)
+  assert.equal(form.maximum,'1249.99')
+  assert.equal(form.budget,'ok')
+  await submitReply(endpoint,{...first,id:crypto.randomUUID(),maxCents:80000,budget:'unsure'})
+  await submitReply(endpoint,{kind:'note',person:1,id:crypto.randomUUID(),note:'Hi again!'})
+  const changes=(await readBoard(endpoint)).entries
+  const visible=latestReplies(changes)
+  assert.equal(visible.length,1)
+  assert.deepEqual(visible[0].spending,{choice:'unsure',maxCents:80000})
+  assert.equal(changes.filter(e=>e.spending).length,1)
+  assert.equal(syncSelection(form,changes).maximum,'800')
+  assert.equal(syncSelection({...form,maximum:'712',maxChanged:true},changes).maximum,'712')
+  const cleared=await submitReply(endpoint,{...first,id:crypto.randomUUID(),maxCents:null,budget:'unsure'})
+  assert.deepEqual(cleared.entries[0].spending,{choice:'unsure',maxCents:null})
+  const declined=await submitReply(endpoint,{...first,id:crypto.randomUUID(),rsvp:'no'})
+  assert.equal(declined.entries.filter(e=>e.spending).length,0)
+})
+test('invalid spending limits are rejected and a private choice cannot leak through a null update',async t=>{
+  const {entry,server}=setup(t)
+  for(const maxCents of [-1,12.9,'50',true,1000000000,{}]){
+    await assert.rejects(submitReply(endpoint,{...entry,maxCents}))
+  }
+  assert.equal(server.read().rows.length,0)
+  await submitReply(endpoint,entry)
+  const next=await submitReply(endpoint,{...entry,id:crypto.randomUUID(),budget:null,maxCents:30000})
+  assert.deepEqual(next.entries[0].spending,{choice:null,maxCents:30000})
+  assert.equal(next.entries[1].spending,undefined)
+})
+
+test('Too Expensive hides both current and earlier amounts, keeps attendance and never enters public counts',async t=>{
+  const {entry,server}=setup(t)
+  await submitReply(endpoint,{...entry,maxCents:135000})
+  const privateAnswer={...entry,id:crypto.randomUUID(),budget:'lower',maxCents:75000,rsvp:'maybe',days:[1,61]}
+  await submitReply(endpoint,privateAnswer)
+  await submitReply(endpoint,privateAnswer)
+  const result=await readBoard(endpoint)
+  assert.equal(result.entries.length,2)
+  const [current]=latestReplies(result.entries)
+  assert.equal(current.rsvp,'maybe')
+  assert.deepEqual(current.days,[1,61])
+  assert.deepEqual(result.totals,{ok:0,lower:0,unsure:0})
+  assert(!server.read().rows.some(row=>'spending' in row || 'budget' in row || 'maxCents' in row))
+  await submitReply(endpoint,{...privateAnswer,id:crypto.randomUUID(),days:[27],budget:null,maxCents:null})
+  assert(!server.read().rows.some(row=>row.spending))
+  const publicAgain=await submitReply(endpoint,{...entry,id:crypto.randomUUID(),maxCents:110000})
+  assert.deepEqual(publicAgain.entries[0].spending,{choice:'ok',maxCents:110000})
 })

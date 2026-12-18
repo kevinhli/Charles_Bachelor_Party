@@ -1,4 +1,4 @@
-import {lineup,statuses,dates,budgets} from './trip.js?v=4'
+import {lineup,statuses,dates,budgets} from './trip.js?v=6'
 
 const options={credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'}
 function totalsOf(data){
@@ -16,8 +16,9 @@ export async function submitReply(endpoint,entry,probe=false){
   if(!res.ok)throw Error('Unable to submit')
   const receipt=await res.json()
   if(receipt.saved!==entry.id || !Number.isSafeInteger(receipt.time))throw Error('No receipt')
+  if(entry.maxCents!==undefined && receipt.budgetVersion!==1)throw Error('Receiver update required')
   const board=parseBoard(receipt)
-  if(!probe && !board.entries.some(item=>item.id===entry.id))throw Error('Missing submission')
+  if(!probe && !board.entries.some(item=>matchesSubmission(item,entry)))throw Error('Missing submission')
   return board
 }
 
@@ -31,6 +32,12 @@ export function publicEntry(row){
   if(kind!=='picks' || typeof rsvp!=='string' || !Object.hasOwn(statuses,rsvp) ||
     !Array.isArray(days) || days.length>dates.length || new Set(days).size!==days.length ||
     !days.every(d=>Number.isInteger(d)&&d>=0&&d<dates.length))throw Error('Invalid RSVP')
+  if(row.spending && row.spending.choice!=='lower' && rsvp!=='no'){
+    const {choice,maxCents}=row.spending
+    if(choice!==null && (typeof choice!=='string'||!Object.hasOwn(budgets,choice)))throw Error('Invalid budget')
+    if(maxCents!==null && (!Number.isSafeInteger(maxCents)||maxCents<0||maxCents>999999999))throw Error('Invalid maximum')
+    entry.spending={choice,maxCents}
+  }
   return {...entry,rsvp,days:rsvp==='no'?[]:days}
 }
 
@@ -82,7 +89,20 @@ export function syncSelection(draft,entries){
   const base=history.find(e=>draft.savedId?e.id===draft.savedId:sameAvailability(draft,e))
   if((draft.rsvp || draft.days.length) && !sameAvailability(draft,base))return draft
   return {...draft,savedId:latest.id,rsvp:latest.rsvp,days:[...latest.days],
-    budget:draft.budgetChanged || base===latest?draft.budget:''}
+    budget:draft.budgetChanged?draft.budget:(latest.spending?.choice||''),
+    maximum:draft.maxChanged?draft.maximum:maximumText(latest)}
+}
+
+export function maximumText(entry){
+  return entry?.spending?.maxCents==null?'':String(entry.spending.maxCents/100)
+}
+
+export function matchesSubmission(entry,submitted){
+  if(entry.id!==submitted.id)return false
+  if(submitted.kind==='note' || submitted.rsvp==='no' || submitted.maxCents===undefined)return true
+  if(submitted.budget==='lower')return !entry.spending
+  if(submitted.budget===null && submitted.maxCents===null && !entry.spending)return true
+  return !!entry.spending && entry.spending.choice===submitted.budget && entry.spending.maxCents===submitted.maxCents
 }
 
 // Both the original notes and messages included with an RSVP belong to the

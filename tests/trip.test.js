@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {dates,months,toggleDays,summarize,costs,places} from '../trip.js'
+import {controls,bounds,lineup,relationships,dates,months,toggleDays,summarize,costs,places} from '../trip.js'
 import {pack,unpack,readLegacyEntries,publishURL,latest,replyLink,readReply} from '../sync.js'
 
 test('both calendars cover July and August 2027 with the right weekday offsets',()=>{
@@ -83,4 +83,17 @@ test('each home links directly to its listing without dates',()=>{
     assert.ok(place.activities.length>0)
   }
   assert.equal(places.filter(p=>p.sleeps<12).length,2)
+})
+
+test('the full per-person range covers every extreme of the five controls',()=>{
+  const scenarios=Array.from({length:32},(_,bits)=>costs(...controls.map((control,i)=>control[1+((bits>>i)&1)])).total)
+  assert.equal(bounds[0].total,Math.min(...scenarios))
+  assert.equal(bounds[1].total,Math.max(...scenarios))
+  assert.deepEqual(bounds.map(b=>b.total),[700,1637.5])
+})
+test('every roster position has a relationship',()=>{
+  assert.equal(relationships.length,lineup.length)
+  assert.deepEqual(relationships.slice(0,4),['Groom','Best man','Brother of the groom','Brother of the groom'])
+  assert(relationships.slice(4,8).every(role=>role==='Groomsman'))
+  assert(relationships.slice(8).every(role=>role==='Friend'))
 })

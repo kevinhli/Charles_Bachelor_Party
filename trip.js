@@ -10,6 +10,12 @@ export const lineup = [
   'Charlie','Kevin','Galen','Jeremy','JJ','Marty','Nico','RJ',
   'Brent','Brian','Geoff','Jake','Luke','Mark','Matt D.','Matt N.','Nick','Tony',
 ]
+export const relationships = lineup.map((_,i)=>{
+  if(i===0)return 'Groom'
+  if(i===1)return 'Best man'
+  if(i===2 || i===3)return 'Brother of the groom'
+  return i<8?'Groomsman':'Friend'
+})
 export const places = [
   {
     id:'gallatin', town:'Gallatin Gateway', state:'Montana', house:'Montana Escape', sleeps:12, beds:7, rooms:5,
@@ -121,5 +127,11 @@ export const costs = (people,home,cars,rate,flight) => {
   const group = home+cars*rate+1000
   return {group,share:group/people,total:group/people+flight}
 }
+export const controls=[
+  ['People splitting costs',8,12,1,8],['House for 4 nights',3000,5000,50,5000],
+  ['Rental vehicles',2,3,1,3],['Per vehicle',400,500,10,500],['Your round-trip flight',300,700,25,500]
+]
+// Sharing with more people lowers the individual cost. All other sliders increase it.
+export const bounds=[1,2].map(side=>costs(...controls.map((control,i)=>control[i===0?3-side:side])))
 export const statuses = {yes:'Count me in',maybe:'Maybe',no:'Can’t make it'}
 export const budgets = {ok:'Works for me',lower:'Too Expensive',unsure:'No Preference'}

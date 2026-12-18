@@ -1,4 +1,4 @@
-// Blyth 2027. The public board uses roster positions and group budget totals.
+// Blyth 2027. Only new, explicitly shared budget preferences appear on The Crew.
 const VERIFIER = 'd1EWXrzj00Mw6-mXEhuA1jecYMjssIAU43nCybK4Ug8';
 
 function json(value) {
@@ -14,14 +14,18 @@ function loadBoard(store) {
   for (const row of rows) {
     if (row.kind !== 'picks' || latest.has(row.person)) continue;
     latest.set(row.person, row);
-    if (row.budget) totals[row.budget]++;
+    if (row.budget && row.budget !== 'lower') totals[row.budget]++;
   }
   return {rows, latest, totals};
 }
 
 function response(board, receipt) {
-  const rows = board.rows.map(({budget, ...row}) => row);
-  return json({version:2, totals:board.totals, rows, ...receipt});
+  const rows = board.rows.map(({budget, spending, ...row}) => {
+    const latest = board.latest.get(row.person);
+    if (spending && budget !== 'lower' && spending.choice !== 'lower' && latest && latest.id === row.id) row.spending = spending;
+    return row;
+  });
+  return json({version:2, budgetVersion:1, totals:board.totals, rows, ...receipt});
 }
 
 function doGet() {
@@ -48,6 +52,11 @@ function validate(item) {
   row.rsvp = item.rsvp;
   row.days = item.rsvp === 'no' ? [] : item.days.slice().sort((a,b) => a-b);
   row.budget = item.rsvp === 'no' ? '' : item.budget;
+  if (item.maxCents !== undefined && item.rsvp !== 'no') {
+    const amount = item.maxCents;
+    if (amount !== null && (!Number.isSafeInteger(amount) || amount < 0 || amount > 999999999)) return null;
+    row.spending = {choice:item.budget || null, maxCents:amount};
+  }
   return row;
 }
 
@@ -77,12 +86,19 @@ function doPost(e) {
       if (board.rows.filter(r => r.time > now - 60000).length >= 30) return json({error:'busy'});
       row.time = Math.max(now, (board.rows[0] || {time:0}).time + 1);
     }
-    if (row.kind === 'picks' && row.budget === null) {
-      row.budget = (board.latest.get(row.person) || {}).budget || '';
+    if (row.kind === 'picks' && row.rsvp !== 'no') {
+      const last = board.latest.get(row.person) || {};
+      if (row.budget === null) row.budget = last.budget || '';
+      // Updates from an older page never publish a formerly private answer.
+      if (!row.spending && last.spending) row.spending = last.spending;
+      if (row.budget === 'lower') delete row.spending;
     }
     store.setProperty(key, JSON.stringify(row));
     const saved = JSON.parse(store.getProperty(key));
-    if (probe) store.deleteProperty(key);
+    if (probe) {
+      store.deleteProperty(key);
+      return response(board, {saved:saved.id, time:saved.time, probeSpending:saved.spending});
+    }
     return response(loadBoard(store), {saved:saved.id, time:saved.time});
   } finally {
     lock.releaseLock();
